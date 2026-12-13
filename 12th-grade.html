@@ -6,6 +6,8 @@
     <title>12-р анги | ЭЕШ-д Бэлтгэх Ухаалаг Булан</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Word (.docx) файл унших сан -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
     </style>
@@ -14,21 +16,90 @@
 
     <!-- Дээд цэс -->
     <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <a href="index.html" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 transition">
                     ← Үндсэн самбар
                 </a>
                 <div>
                     <h1 class="text-sm sm:text-base font-extrabold text-white">🎓 12-р анги: ЭЕШ-д Бэлтгэх Булан</h1>
-                    <p class="text-[11px] text-slate-400">Монгол хэл • Англи хэл • Хугацаатай жишиг сорил</p>
+                    <p class="text-[11px] text-slate-400">Монгол хэл • Англи хэл • AI Тест үүсгэгч</p>
                 </div>
             </div>
-            <div id="timerBox" class="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-extrabold text-xs sm:text-sm">
-                ⏱️ 15:00
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleTeacherUploadModal()" class="cursor-pointer px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-extrabold shadow-md transition">
+                    ✨ Багш: AI-аар тест үүсгэх
+                </button>
+                <div id="timerBox" class="px-3.5 py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-extrabold text-xs sm:text-sm">
+                    ⏱️ 15:00
+                </div>
             </div>
         </div>
     </header>
+
+    <!-- Багш файлаар / AI-аар тест үүсгэх цонх (Modal) -->
+    <div id="teacherUploadModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-white">🤖 Хиймэл оюунаар ЭЕШ тест бэлтгэх</h2>
+                    <p class="text-xs text-slate-400">PDF, Word (.docx), Зураг, Текст файл эсвэл хичээлийн агуулга оруулна уу</p>
+                </div>
+                <button type="button" onclick="toggleTeacherUploadModal()" class="cursor-pointer p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">1. Хичээл:</label>
+                    <select id="uploadSubjectSelect" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <option value="mongolian">🇲🇳 Монгол хэл</option>
+                        <option value="english">🇬🇧 Англи хэл</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">2. Асуултын тоо:</label>
+                    <select id="aiQuestionCount" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <option value="5">5 асуулт</option>
+                        <option value="10" selected>10 асуулт</option>
+                        <option value="15">15 асуулт</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">3. Горим:</label>
+                    <select id="uploadModeSelect" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <option value="replace">Шинээр солих</option>
+                        <option value="append">Нэмж оруулах</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Файл сонгох хэсэг -->
+            <div class="p-4 rounded-2xl bg-slate-800/60 border border-dashed border-slate-600 space-y-2">
+                <label class="block text-xs font-extrabold text-amber-300">📎 Файл оруулах (PDF, Word .docx, Зураг, TXT, CSV):</label>
+                <input type="file" id="eyeshFileInput" accept=".pdf,.docx,.txt,.csv,.json,image/*" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-900 rounded-xl border border-slate-700 p-1.5" />
+                <p class="text-[11px] text-slate-400">Зөвлөмж: Хичээлийн конспект, унших эх, эсвэл цаасан тестийн зургийг оруулахад AI өөрөө 4 сонголттой тест болон тайлбарыг зохионо.</p>
+            </div>
+
+            <!-- Нэмэлт текст бичих / хуулах хэсэг -->
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Эсвэл хичээлийн сэдэв / эх бичвэр шууд хуулж тавих (заавал биш):</label>
+                <textarea id="aiRawTextInput" rows="3" placeholder="Жишээ нь: Монгол хэлний тийн ялгалын нөхцөл, эсвэл унших эхийн текст..." class="w-full rounded-xl bg-slate-800 border border-slate-700 p-3 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+
+            <div id="uploadStatusMsg" class="hidden text-xs font-bold p-3 rounded-xl leading-relaxed"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="resetDefaultBank()" class="cursor-pointer text-xs font-bold text-rose-400 hover:text-rose-300 underline">
+                    Анхны тест рүү буцаах
+                </button>
+                <button type="button" id="generateAiTestBtn" onclick="generateTestWithAI()" class="cursor-pointer px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-xs sm:text-sm font-extrabold text-white shadow-lg transition">
+                    ✨ AI-аар тест үүсгэх
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Гол хэсэг -->
     <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
@@ -38,7 +109,7 @@
             <button type="button" onclick="selectSubject('mongolian')" id="tabMongolian" class="cursor-pointer p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition">
                 <div class="flex items-center justify-between">
                     <span class="text-lg font-bold">MN</span>
-                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200">ЭЕШ Жишиг</span>
+                    <span id="badgeMongolianCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200">5 асуулт</span>
                 </div>
                 <div class="font-extrabold text-sm sm:text-base mt-2 text-white">Монгол хэл, уран зохиол</div>
                 <p class="text-xs text-slate-300 mt-0.5">Зөв бичих дүрэм, уран зохиолын дүр, найруулга зүй</p>
@@ -47,7 +118,7 @@
             <button type="button" onclick="selectSubject('english')" id="tabEnglish" class="cursor-pointer p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
                 <div class="flex items-center justify-between">
                     <span class="text-lg font-bold">GB</span>
-                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">ЭЕШ Жишиг</span>
+                    <span id="badgeEnglishCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">5 асуулт</span>
                 </div>
                 <div class="font-extrabold text-sm sm:text-base mt-2 text-white">Англи хэл (English)</div>
                 <p class="text-xs text-slate-400 mt-0.5">Grammar, Vocabulary, Reading Comprehension</p>
@@ -103,7 +174,7 @@
     </main>
 
     <script>
-        const quizBank = {
+        const defaultQuizBank = {
             mongolian: {
                 title: "Монгол хэлний ЭЕШ сорил",
                 questions: [
@@ -181,12 +252,215 @@
             }
         };
 
+        function loadQuizBank() {
+            try {
+                const saved = localStorage.getItem('bu_eyesh_custom_bank');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(defaultQuizBank));
+        }
+
+        function saveQuizBank(bank) {
+            localStorage.setItem('bu_eyesh_custom_bank', JSON.stringify(bank));
+            updateSubjectBadges();
+        }
+
+        let quizBank = loadQuizBank();
         let currentSubject = 'mongolian';
         let currentIdx = 0;
         let score = 0;
         let answered = false;
         let timeLeft = 15 * 60;
         let timerInterval = null;
+
+        function updateSubjectBadges() {
+            const bMn = document.getElementById('badgeMongolianCount');
+            const bEn = document.getElementById('badgeEnglishCount');
+            if (bMn) bMn.textContent = `${quizBank.mongolian.questions.length} асуулт`;
+            if (bEn) bEn.textContent = `${quizBank.english.questions.length} асуулт`;
+        }
+
+        function toggleTeacherUploadModal() {
+            const modal = document.getElementById('teacherUploadModal');
+            const msg = document.getElementById('uploadStatusMsg');
+            if (msg) msg.classList.add('hidden');
+            if (modal) modal.classList.toggle('hidden');
+        }
+
+        function fileToBase64(file) {
+            return new Promise(function(resolve, reject) {
+                const reader = new FileReader();
+                reader.onload = function() {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function extractContentFromFile(file) {
+            const name = file.name.toLowerCase();
+
+            // 1. Word (.docx)
+            if (name.endsWith('.docx')) {
+                const arrayBuffer = await file.arrayBuffer();
+                const res = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                return { type: 'text', text: res.value };
+            }
+
+            // 2. PDF эсвэл Зураг (Gemini inlineData хэлбэрээр шууд уншина)
+            if (name.endsWith('.pdf') || file.type.startsWith('image/')) {
+                const b64 = await fileToBase64(file);
+                const mime = name.endsWith('.pdf') ? 'application/pdf' : (file.type || 'image/jpeg');
+                return { type: 'inline', mimeType: mime, data: b64 };
+            }
+
+            // 3. Бусад текст файл (.txt, .csv, .json гэх мэт)
+            const text = await file.text();
+            return { type: 'text', text: text };
+        }
+
+        async function generateTestWithAI() {
+            const fileInput = document.getElementById('eyeshFileInput');
+            const rawText = document.getElementById('aiRawTextInput').value.trim();
+            const subj = document.getElementById('uploadSubjectSelect').value;
+            const qCount = parseInt(document.getElementById('aiQuestionCount').value, 10) || 10;
+            const mode = document.getElementById('uploadModeSelect').value;
+            const statusMsg = document.getElementById('uploadStatusMsg');
+            const btn = document.getElementById('generateAiTestBtn');
+
+            if ((!fileInput.files || !fileInput.files[0]) && !rawText) {
+                statusMsg.className = "text-xs font-bold p-3 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                statusMsg.textContent = "⚠️ Эхлээд файлаа сонгох эсвэл текстээ оруулна уу!";
+                statusMsg.classList.remove('hidden');
+                return;
+            }
+
+            // Үндсэн хуудсан дээр хадгалсан API түлхүүрийг авна
+            let apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+            if (!apiKey) {
+                const entered = prompt('Google Gemini API түлхүүрээ оруулна уу (нэг удаа хадгалагдана):');
+                if (!entered || !entered.trim()) return;
+                apiKey = entered.trim();
+                localStorage.setItem('bu_gemini_api_key', apiKey);
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ AI файлыг уншиж, тест зохиож байна...';
+            statusMsg.className = "text-xs font-bold p-3 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-500/40";
+            statusMsg.textContent = "🤖 Хиймэл оюун таны оруулсан материалыг шинжилж, ЭЕШ-ийн 4 сонголттой тест болгон хөрвүүлж байна. Түр хүлээнэ үү...";
+            statusMsg.classList.remove('hidden');
+
+            try {
+                const subjectLabel = subj === 'mongolian' ? 'Монгол хэл, уран зохиол' : 'Англи хэл (English)';
+                const langHint = subj === 'mongolian'
+                    ? 'Асуулт, 4 сонголт (А., Б., В., Г.), болон тайлбарыг цэвэр Монгол хэлээр бич.'
+                    : 'Асуулт болон 4 сонголтыг (A., B., C., D.) Англи хэлээр, харин тайлбарыг (exp) Монгол болон Англи хэл хослуулан ойлгомжтой бич.';
+
+                const systemInstruction = `Чи бол Монголын ЭЕШ-ийн тест зохиогч мэргэжлийн багш. Өгөгдсөн файл эсвэл текст материал дээр үндэслэн яг ${qCount} ширхэг чанартай, 4 сонголттой тест зохио.
+Хэрэв оруулсан файл дотор өөрөө бэлэн асуултууд байвал тэдгээрийг цэгцэлж, хариу болон тайлбарыг нь гүйцээж гарга. Хэрэв хичээлийн конспект, унших эх байвал түүнээс ЭЕШ-ийн түвшний тест зохио.
+${langHint}
+
+ХАРИУГ ЗӨВХӨН ДООРХ ЦЭВЭР JSON FORMAT-ААР БУЦАА (өөр ямар ч тайлбар текст, markdown \`\`\`json бичихгүй):
+[
+  {
+    "q": "1. Асуултын текст...",
+    "options": ["А. Хувилбар 1", "Б. Хувилбар 2", "В. Хувилбар 3", "Г. Хувилбар 4"],
+    "correct": 0,
+    "exp": "Тайлбар: Яагаад энэ хариу зөв болох товч тайлбар"
+  }
+]
+Анхаар: "correct" нь зөв хариултын индекс (0, 1, 2, эсвэл 3) байна.`;
+
+                const parts = [{ text: systemInstruction }];
+
+                if (fileInput.files && fileInput.files[0]) {
+                    const extracted = await extractContentFromFile(fileInput.files[0]);
+                    if (extracted.type === 'inline') {
+                        parts.push({
+                            inlineData: {
+                                mimeType: extracted.mimeType,
+                                data: extracted.data
+                            }
+                        });
+                    } else {
+                        parts.push({ text: "Файлын агуулга:\n" + extracted.text.slice(0, 25000) });
+                    }
+                }
+
+                if (rawText) {
+                    parts.push({ text: "Багшийн нэмэлт текст:\n" + rawText.slice(0, 15000) });
+                }
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: parts }]
+                    })
+                });
+
+                const data = await response.json();
+                if (!data.candidates || !data.candidates[0]?.content?.parts[0]?.text) {
+                    throw new Error(data.error?.message || 'AI хариу өгч чадсангүй. API түлхүүрээ шалгана уу.');
+                }
+
+                let aiText = data.candidates[0].content.parts[0].text.trim();
+                // Хэрэв markdown ```json ... ``` орсон байвал цэвэрлэнэ
+                aiText = aiText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+
+                const parsed = JSON.parse(aiText);
+                if (!Array.isArray(parsed) || parsed.length === 0) {
+                    throw new Error('AI-аас ирсэн өгөгдөл буруу форматтай байна. Дахин оролдоно уу.');
+                }
+
+                const cleanQuestions = parsed.map(function(item, i) {
+                    return {
+                        q: String(item.q || `${i + 1}. Асуулт`),
+                        options: Array.isArray(item.options) && item.options.length >= 2
+                            ? item.options.slice(0, 4)
+                            : ["А. Тийм", "Б. Үгүй", "В. Мэдэхгүй", "Г. Аль нь ч биш"],
+                        correct: Math.max(0, Math.min(3, Number(item.correct) || 0)),
+                        exp: String(item.exp || "AI багшийн боловсруулсан асуулт.")
+                    };
+                });
+
+                if (mode === 'replace') {
+                    quizBank[subj].questions = cleanQuestions;
+                } else {
+                    quizBank[subj].questions = quizBank[subj].questions.concat(cleanQuestions);
+                }
+
+                saveQuizBank(quizBank);
+                selectSubject(subj);
+
+                statusMsg.className = "text-xs font-bold p-3 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                statusMsg.textContent = `✅ Амжилттай! Хиймэл оюун таны файлаас ${cleanQuestions.length} ширхэг ЭЕШ тест үүсгэж хадгаллаа.`;
+                fileInput.value = '';
+                document.getElementById('aiRawTextInput').value = '';
+
+                setTimeout(function() {
+                    toggleTeacherUploadModal();
+                }, 1500);
+
+            } catch (err) {
+                statusMsg.className = "text-xs font-bold p-3 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                statusMsg.textContent = "⚠️ Алдаа гарлаа: " + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✨ AI-аар тест үүсгэх';
+            }
+        }
+
+        function resetDefaultBank() {
+            if (!confirm("Та AI-аар үүсгэсэн тестийг устгаж, анхны жишиг тест рүү буцаах уу?")) return;
+            localStorage.removeItem('bu_eyesh_custom_bank');
+            quizBank = loadQuizBank();
+            updateSubjectBadges();
+            selectSubject(currentSubject);
+            toggleTeacherUploadModal();
+        }
 
         function startTimer() {
             clearInterval(timerInterval);
@@ -243,8 +517,10 @@
             if (answered) return;
             answered = true;
 
-            const item = quizBank[currentSubject].questions[currentIdx];
+            const data = quizBank[currentSubject];
+            const item = data.questions[currentIdx];
             const buttons = document.getElementById('optionsList').querySelectorAll('button');
+            const perQuestionScore = Math.round(100 / data.questions.length);
 
             buttons.forEach(function(b, idx) {
                 b.disabled = true;
@@ -256,7 +532,7 @@
             });
 
             if (selectedIdx === item.correct) {
-                score += 20;
+                score += perQuestionScore;
                 document.getElementById('liveScore').textContent = score;
             }
 
@@ -265,7 +541,7 @@
             expBox.classList.remove('hidden');
 
             const nextBtn = document.getElementById('nextBtn');
-            nextBtn.textContent = currentIdx < quizBank[currentSubject].questions.length - 1 ? 'Дараагийн асуулт →' : 'Дүнгээ харах 🏁';
+            nextBtn.textContent = currentIdx < data.questions.length - 1 ? 'Дараагийн асуулт →' : 'Дүнгээ харах 🏁';
             nextBtn.classList.remove('hidden');
         }
 
@@ -283,7 +559,7 @@
             clearInterval(timerInterval);
             document.getElementById('quizContainer').classList.add('hidden');
             document.getElementById('resultScreen').classList.remove('hidden');
-            document.getElementById('finalSummary').textContent = `Та нийт 100 онооноос ${score} оноо авлаа.`;
+            document.getElementById('finalSummary').textContent = `Та нийт 100 онооноос ${Math.min(100, score)} оноо авлаа.`;
             document.getElementById('eyeshAdvice').textContent = score >= 80
                 ? '🌟 Маш сайн! Таны суурь мэдлэг өндөр байна. ЭЕШ-ийн задгай даалгавар болон унших эхийн шинжилгээ дээр илүү төвлөрч бэлтгээрэй.'
                 : '💡 Сайн эхлэл! Алдсан асуултуудынхаа дүрмийн тайлбарыг дахин нягталж, үндсэн самбар дээрх AI Багшаас нэмэлт тайлбар аваарай.';
@@ -299,6 +575,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
+            updateSubjectBadges();
             startTimer();
             renderQuestion();
         });
