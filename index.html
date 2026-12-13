@@ -232,7 +232,7 @@
             <!-- SECTION A: STUDENT PORTAL — PASSAGE SELECTION                 -->
             <!-- ============================================================= -->
             <section id="studentHomeView" class="hidden animate-fade-in">
-                <!-- Hero Banner -->
+               <!-- Hero Banner -->
                 <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white mb-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="max-w-2xl">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-emerald-300 border border-white/15 mb-3">
@@ -246,13 +246,16 @@
                             Өөрийн анги болон сонирхсон сэдвийн эхийг сонгон 4 алхамт дасгалыг гүйцэтгэж, Хөгжлийн картаа аваарай.
                         </p>
                     </div>
-                    <button onclick="syncAllFromGoogleSheet(true)" class="self-start md:self-center px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-2 transition shrink-0">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-300"></i>
-                        <span>Багшийн шинэ эхүүдийг шинэчлэх</span>
-                        <a href="3rd-grade.html" class="self-start md:self-center px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-2 shadow-md transition shrink-0">
-    <i data-lucide="gamepad-2" class="w-4 h-4 text-slate-900"></i>
-    <span>🎮 3-р ангийн хөгжөөнт тоглоом</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2.5 self-start md:self-center shrink-0">
+                        <a href="3rd-grade.html" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold flex items-center gap-2 shadow-md transition">
+                            <i data-lucide="gamepad-2" class="w-4 h-4 text-slate-900"></i>
+                            <span>3-р ангийн хөгжөөнт тоглоом</span>
+                        </a>
+                        <button onclick="syncAllFromGoogleSheet(true)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-2 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-300"></i>
+                            <span>Багшийн шинэ эхүүдийг шинэчлэх</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 3-Tier Level & Category Filter Bar -->
