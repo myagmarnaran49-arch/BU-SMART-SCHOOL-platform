@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-р ангийн хичээлийн булан | BU-SMART-SCHOOL</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F0FDF4 100%); min-height: 100vh; color: #1E293B; padding: 16px; }
+  .container { max-width: 850px; margin: 0 auto; }
+
+  /* Дээд цэс */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    background: #FFFFFF; padding: 12px 18px; border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #E2E8F0;
+  }
+  .btn-nav {
+    border: none; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 14px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: 0.2s;
+  }
+  .btn-platform { background: #F1F5F9; color: #334155; }
+  .btn-platform:hover { background: #E2E8F0; }
+  .btn-hub { background: #0F172A; color: #FFFFFF; }
+  .btn-hub:hover { background: #334155; }
+  .hidden { display: none !important; }
+
+  .stats-pill {
+    background: #EEF2FF; color: #3730A3; padding: 8px 14px; border-radius: 12px;
+    font-weight: 800; font-size: 14px; border: 1px solid #C7D2FE;
+  }
+
+  /* Нүүр хуудас */
+  .hero {
+    background: linear-gradient(135deg, #0F172A, #1E1B4B, #312E81); color: white;
+    padding: 30px; border-radius: 24px; text-align: center; margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(30, 27, 75, 0.2);
+  }
+  .hero-badge {
+    display: inline-block; background: rgba(255,255,255,0.12); color: #A5B4FC;
+    padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; margin-bottom: 10px;
+  }
+  .hero h1 { font-size: 26px; margin-bottom: 8px; }
+  .hero p { font-size: 14px; color: #CBD5E1; max-width: 600px; margin: 0 auto; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .subject-card {
+    background: #FFFFFF; border-radius: 22px; padding: 24px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05); border: 2px solid #E2E8F0;
+    transition: transform 0.2s, border-color 0.2s; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .subject-card:hover { transform: translateY(-4px); border-color: #4F46E5; }
+  .subject-icon { font-size: 42px; margin-bottom: 12px; }
+  .subject-card h2 { font-size: 20px; margin-bottom: 8px; color: #0F172A; }
+  .subject-card p { font-size: 14px; color: #64748B; margin-bottom: 16px; line-height: 1.55; }
+  .topic-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .topic-tag { font-size: 11px; font-weight: 700; background: #F1F5F9; color: #475569; padding: 4px 10px; border-radius: 8px; }
+
+  .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid #F1F5F9; }
+  .score-tag { font-size: 13px; font-weight: 700; color: #059669; background: #ECFDF5; padding: 6px 10px; border-radius: 8px; }
+  .btn-start {
+    background: #4F46E5; color: white; border: none; padding: 10px 18px;
+    border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.2s;
+  }
+  .btn-start:hover { background: #4338CA; }
+
+  /* Тоглоомын хэсэг */
+  .game-box {
+    background: #FFFFFF; border-radius: 24px; padding: 28px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #E2E8F0;
+  }
+  .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+  .badge { background: #EEF2FF; color: #4338CA; padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; }
+  .cat-badge { background: #F0FDF4; color: #166534; padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; border: 1px solid #BBF7D0; }
+  .progress-bar { width: 100%; height: 10px; background: #E2E8F0; border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #4F46E5, #059669); width: 0%; transition: width 0.3s; }
+
+  .question-text { font-size: 19px; font-weight: 800; margin-bottom: 18px; color: #0F172A; line-height: 1.45; }
+  .speak-btn {
+    background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 7px 14px;
+    border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .speak-btn:hover { background: #FDE68A; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .option-btn {
+    background: #F8FAFC; border: 2px solid #E2E8F0; padding: 14px 18px; border-radius: 14px;
+    font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; transition: 0.15s; color: #1E293B;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #4F46E5; background: #EEF2FF; }
+  .option-btn.correct { background: #DCFCE7; border-color: #16A34A; color: #14532D; }
+  .option-btn.wrong { background: #FEE2E2; border-color: #DC2626; color: #7F1D1D; }
+
+  .feedback-box {
+    margin-top: 18px; padding: 15px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; line-height: 1.55;
+  }
+  .feedback-ok { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+  .feedback-err { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+
+  .next-btn {
+    margin-top: 16px; width: 100%; background: #0F172A; color: white; border: none;
+    padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .next-btn:hover { background: #1E293B; }
+
+  .result-box { text-align: center; padding: 20px 10px; }
+  .result-box h2 { font-size: 25px; margin: 12px 0; color: #0F172A; }
+  .result-actions { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ДЭЭД ЦЭС -->
+  <div class="topbar">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="index.html" class="btn-nav btn-platform">🏠 Үндсэн платформ</a>
+      <button id="backToHubBtn" type="button" class="btn-nav btn-hub hidden" onclick="goHub()">← 8-р ангийн булан</button>
+    </div>
+    <div class="stats-pill">🏅 Нийт оноо: <span id="totalStars">0</span> / 24</div>
+  </div>
+
+  <!-- 1. НЭГДСЭН НҮҮР ХУУДАС -->
+  <div id="hubView">
+    <div class="hero">
+      <div class="hero-badge">Дунд анги • 8-р ангийн хөтөлбөр</div>
+      <h1>🎯 8-р ангийн Хэл, Сэтгэлгээний Сорил</h1>
+      <p>Монгол хэлний уран яруу хэрэглүүр, найруулга зүй болон Англи хэлний дүрэм, үгсийн сангийн мэдлэгээ сориорой.</p>
+    </div>
+
+    <div class="cards-grid">
+      <!-- Монгол хэл -->
+      <div class="subject-card">
+        <div>
+          <div class="subject-icon">🇲🇳</div>
+          <h2>Монгол хэл & Уран зохиол</h2>
+          <p>Хэлц үг, зүйр цэцэн үгийн далд утга, зөв бичих дүрэм, уран дүрслэл ба өгүүлбэрийн гишүүдийн шинжилгээ.</p>
+          <div class="topic-tags">
+            <span class="topic-tag">Хэлц ба Зүйр үг</span>
+            <span class="topic-tag">Зөв бичих дүрэм</span>
+            <span class="topic-tag">Уран дүрслэл</span>
+            <span class="topic-tag">Өгүүлбэр зүй</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="score-tag">Дээд оноо: <span id="mnBest">0</span>/12</span>
+          <button type="button" class="btn-start" onclick="startGame('mn')">Сорил эхлэх →</button>
+        </div>
+      </div>
+
+      <!-- Англи хэл -->
+      <div class="subject-card">
+        <div>
+          <div class="subject-icon">🇬🇧</div>
+          <h2>Англи хэл (Pre-Intermediate)</h2>
+          <p>Цагийн хэрэглээ (Present Perfect, Past Continuous), харьцуулсан зэрэг, нөхцөлт өгүүлбэр болон үгсийн сан.</p>
+          <div class="topic-tags">
+            <span class="topic-tag">Tenses</span>
+            <span class="topic-tag">Conditionals</span>
+            <span class="topic-tag">Comparatives</span>
+            <span class="topic-tag">Vocabulary</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="score-tag">Дээд оноо: <span id="enBest">0</span>/12</span>
+          <button type="button" class="btn-start" onclick="startGame('en')">Сорил эхлэх →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ТОГЛООМЫН ДЭЛГЭЦ -->
+  <div id="gameView" class="game-box hidden">
+    <div id="quizContent">
+      <div class="stage-header">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="badge" id="gameTitleBadge">Монгол хэл</span>
+          <span class="cat-badge" id="topicBadge">Сэдэв</span>
+        </div>
+        <span class="badge" id="qCounterBadge">Асуулт 1 / 12</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+      <button type="button" id="speakBtn" class="speak-btn hidden" onclick="speakCurrentWord()">🔊 Өгүүлбэр / Үгийг сонсох</button>
+      <div class="question-text" id="questionText"></div>
+      <div class="options-grid" id="optionsContainer"></div>
+
+      <div id="feedbackBox" class="feedback-box hidden"></div>
+      <button type="button" id="nextBtn" class="next-btn hidden" onclick="nextQuestion()">Дараагийн асуулт →</button>
+    </div>
+
+    <div id="resultContent" class="result-box hidden">
+      <div style="font-size: 60px;">🏆</div>
+      <h2 id="resultHeading">Баяр хүргэе!</h2>
+      <p id="resultSummary" style="font-size:16px; color:#475569;"></p>
+      <div class="result-actions">
+        <button type="button" class="btn-nav btn-hub" onclick="goHub()">← 8-р ангийн булан руу буцах</button>
+        <button type="button" class="btn-start" id="replayBtn">🔄 Дахин оролдох</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const QUESTIONS = {
+    mn: [
+      { topic: "Хэлц үгийн утга", q: "«Нүдний цөцгий мэт хайрлах» гэдэг өвөрмөц хэлцийн утга аль нь вэ?", opts: ["Маш ихээр эрхлүүлэх", "Аминаасаа илүү нандигнан хамгаалах", "Байнга хардаж сэрдэх", "Хараа хяналтгүй орхих"], ans: 1, exp: "«Нүдний цөцгий мэт хайрлах» гэдэг нь хамгийн эрхэм нандин зүйлээ ариглан хамгаалах гэсэн утгатай." },
+      { topic: "Зөв бичих дүрэм", q: "Аль хэсгийн бүх үгийг зөв бичсэн байна вэ?", opts: ["боловсролыг, сургуулиас, сонирхолтой", "боловсролийг, сургуульаас, сонирхолтой", "боловсролыг, сургуулиас, сонирхлой", "боловсролийг, сургуулиас, сонирхолтой"], ans: 0, exp: "«Боловсрол» нь эр үг тул -ыг, «сургууль»-ийн ь нь и болж -аас залгана." },
+      { topic: "Уран дүрслэл", q: "«Цасан ширхэг бүжиглэн бударна» гэхэд ямар уран дүрслэлийн арга хэрэглэсэн бэ?", opts: ["Зүйрлэл", "Хүншүүлэл", "Ёгтлол", "Ихэсгэл"], ans: 1, exp: "Амьгүй зүйл болох цасан ширхгийг хүн шиг «бүжиглэн» хэмээн амь оруулж дүрсэлсэн тул хүншүүлэл юм." },
+      { topic: "Зөв бичих дүрэм", q: "Эгшиг гээгдэх ёсны дагуу аль үгийг зөв хувилгасан байна вэ? (нөхөр + ийн)", opts: ["нөхөрийн", "нөхрийн", "нөхийн", "нөхөрийнх"], ans: 1, exp: "Гийгүүлэгчээр төгссөн үгэнд урт эгшгээр эхэлсэн нөхцөл залгахад төгсгөлийн өмнөх богино эгшиг (ө) гээгдэнэ: нөхрийн." },
+      { topic: "Зүйр цэцэн үг", q: "«Эрдэмтэй хүн даруу, ...» зүйр үгийг гүйцээнэ үү.", opts: ["Эрдэмгүй хүн их зантай", "Их мөрөн дөлгөөн", "Уул өндөр ч үүлтэй", "Ус гүн ч ёроолтой"], ans: 1, exp: "«Эрдэмтэй хүн даруу, их мөрөн дөлгөөн» хэмээн мэдлэгтэй хүн даруу төлөв байдгийг зүйрлэдэг." },
+      { topic: "Үгийн утга", q: "«Тунгалаг» гэдэг үгийн шилжсэн утгыг олно уу.", opts: ["Тунгалаг ус", "Тунгалаг шил", "Тунгалаг ухаан", "Тунгалаг агаар"], ans: 2, exp: "Ус, шил, агаар нь шууд утга бол «тунгалаг ухаан» нь саруул, цэлмэг оюун ухаан гэсэн шилжсэн утга юм." },
+      { topic: "Өгүүлбэр зүй", q: "«Өчигдөр манай ангийнхан үндэсний музейг сонирхон үзэв.» өгүүлбэрийн үйлийн эзэн (өгүүлэгдэхүүн) аль нь вэ?", opts: ["Өчигдөр", "ангийнхан", "музейг", "үзэв"], ans: 1, exp: "Хэн? Юу? гэсэн асуултад хариулагдаж буй «ангийнхан» нь өгүүлэгдэхүүн юм." },
+      { topic: "Зөв бичих дүрэм", q: "Ж, ч, ш-ийн дараа балархай эгшиг бичих дүрмээр аль нь зөв бэ?", opts: ["ажилыг", "ажлыг", "ажилийг", "ажлийг"], ans: 1, exp: "«Ажил» үгэнд -ыг залгахад «и» гээгдэж «ажлыг» гэж бичнэ." },
+      { topic: "Найруулга зүй", q: "Аль өгүүлбэрт илүүц үг хэрэглэсэн найруулгын алдаа байна вэ?", opts: ["Тэр номоо шимтэн уншив.", "Өглөө эрт нар мандав.", "Тэр анх удаагаа түрүүлж эхэллээ.", "Бид хамтдаа хичээлээ давтав."], ans: 2, exp: "«Анх удаагаа» болон «түрүүлж» гэдэг нь ижил утгыг давхардуулсан илүүц үгийн алдаа юм." },
+      { topic: "Хуучин монгол бичиг", q: "Үндэсний бичигт «Монгол» гэдэг үгийг хэрхэн галиглаж бичдэг вэ?", opts: ["Моңгол", "Монггол", "Монгхул", "Мунггол"], ans: 1, exp: "Үндэсний бичигт «Монггол» гэж галиглан бичдэг." },
+      { topic: "Холбоо үг", q: "«Зүрх алдах» гэдэг хэлц үгийн эсрэг утгатай хэлц аль нь вэ?", opts: ["Зүрх хүрэх / Зориг шулуудах", "Зүрх шимшрэх", "Зүрх догдлох", "Зүрх зүсэгдэх"], ans: 0, exp: "«Зүрх алдах» (айх, эмээх)-ийн эсрэг утга нь «зориг шулуудах, зүрх хүрэх» юм." },
+      { topic: "Зөв бичих дүрэм", q: "«Харь» гэдэг үгэнд «-ийн» нөхцөл залгавал аль нь зөв бэ?", opts: ["харьийн", "харийн", "харын", "харйн"], ans: 1, exp: "Зөөлний тэмдэгтэй эр үгэнд урт «ий» залгахад 'ь' гээгдэж «харийн» гэж бичнэ." }
+    ],
+    en: [
+      { topic: "Present Perfect", q: "Choose the correct form: «She _____ in Ulaanbaatar since 2018.»", speak: "She has lived in Ulaanbaatar since 2018.", opts: ["lived", "has lived", "is living", "lives"], ans: 1, exp: "«Since 2018» буюу өнгөрсөнд эхлээд одоо ч үргэлжилж буй үйлд Present Perfect (has lived) хэрэглэнэ." },
+      { topic: "First Conditional", q: "Complete the sentence: «If it rains tomorrow, we _____ at home.»", speak: "If it rains tomorrow, we will stay at home.", opts: ["stay", "stayed", "will stay", "would stay"], ans: 2, exp: "First Conditional (Бодит нөхцөл): If + Present Simple, S + will + Verb." },
+      { topic: "Comparatives", q: "«Learning a new language is _____ than I expected.»", speak: "Learning a new language is easier than I expected.", opts: ["easy", "more easy", "easier", "easiest"], ans: 2, exp: "«-y» төгсгөлтэй хоёр үетэй тэмдэг нэр (easy) харьцуулсан зэрэгт «-ier» (easier) болно." },
+      { topic: "Past Continuous vs Simple", q: "«I _____ a book when the phone rang.»", speak: "I was reading a book when the phone rang.", opts: ["read", "was reading", "am reading", "have read"], ans: 1, exp: "Өнгөрсөнд үргэлжилж байсан үйл (was reading)-ийг өөр богино үйл (rang) тасалсан тул Past Continuous хэрэглэнэ." },
+      { topic: "Vocabulary in Context", q: "What does the word «sustainable» mean in environmental topics?", speak: "Sustainable energy", opts: ["Harmful to nature", "Able to continue without damaging the environment", "Very expensive", "Temporary and weak"], ans: 1, exp: "Sustainable = Байгаль орчинд ээлтэй, тогтвортой." },
+      { topic: "Modal Verbs", q: "«You _____ wear a seatbelt while driving. It's the law.»", speak: "You must wear a seatbelt while driving.", opts: ["might", "must", "could", "would"], ans: 1, exp: "Хууль дүрэм, зайлшгүй үүргийг илэрхийлэхэд «must» хэрэглэнэ." },
+      { topic: "Passive Voice", q: "«This traditional song _____ by many young singers today.»", speak: "This traditional song is sung by many young singers today.", opts: ["sings", "is sung", "sang", "is singing"], ans: 1, exp: "Идэвхгүй хэв (Present Simple Passive): is/are + Past Participle (sung)." },
+      { topic: "Relative Pronouns", q: "«The scientist _____ discovered the cure won a Nobel Prize.»", speak: "The scientist who discovered the cure won a Nobel Prize.", opts: ["which", "where", "who", "whose"], ans: 2, exp: "Хүнийг тодотгохдоо «who» холбоос төлөөний үгийг ашиглана." },
+      { topic: "Phrasal Verbs", q: "«Never _____ on your dreams even when things get difficult.»", speak: "Never give up on your dreams.", opts: ["give up", "give away", "give out", "give in to"], ans: 0, exp: "«Give up» = Бууж өгөх, шантрах." },
+      { topic: "Quantifiers", q: "«There isn't _____ time left before the exam starts.»", speak: "There isn't much time left before the exam starts.", opts: ["many", "much", "a few", "several"], ans: 1, exp: "«Time» (цаг хугацаа) нь тоологддоггүй нэр үг тул үгүйсгэсэн өгүүлбэрт «much» авна." },
+      { topic: "Used to", q: "«When I was a child, I _____ play outside every evening.»", speak: "When I was a child, I used to play outside every evening.", opts: ["use to", "used to", "am used to", "using to"], ans: 1, exp: "Өнгөрсөнд тогтмол хийдэг байсан зуршлыг «used to + Verb» хэлбэрээр илэрхийлнэ." },
+      { topic: "Word Formation", q: "«Technology has made global _____ much faster.» (communicate)", speak: "Technology has made global communication much faster.", opts: ["communicative", "communication", "communicator", "communicated"], ans: 1, exp: "Тэмдэг нэрийн (global) дараа нэр үг орох тул «communication» (харилцаа холбоо) зөв." }
+    ]
+  };
+
+  let currentSubject = 'mn';
+  let currentIndex = 0;
+  let score = 0;
+  let answered = false;
+
+  function loadProgress() {
+    const mnBest = Number(localStorage.getItem('grade8_mn_best') || 0);
+    const enBest = Number(localStorage.getItem('grade8_en_best') || 0);
+    document.getElementById('mnBest').textContent = mnBest;
+    document.getElementById('enBest').textContent = enBest;
+    document.getElementById('totalStars').textContent = mnBest + enBest;
+  }
+
+  function goHub() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    document.getElementById('gameView').classList.add('hidden');
+    document.getElementById('backToHubBtn').classList.add('hidden');
+    document.getElementById('hubView').classList.remove('hidden');
+    loadProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function startGame(subject) {
+    currentSubject = subject;
+    currentIndex = 0;
+    score = 0;
+    answered = false;
+
+    document.getElementById('hubView').classList.add('hidden');
+    document.getElementById('gameView').classList.remove('hidden');
+    document.getElementById('backToHubBtn').classList.remove('hidden');
+    document.getElementById('quizContent').classList.remove('hidden');
+    document.getElementById('resultContent').classList.add('hidden');
+
+    document.getElementById('gameTitleBadge').textContent = subject === 'mn' ? '🇲🇳 8-р анги • Монгол хэл' : '🇬🇧 8-р анги • Англи хэл';
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    answered = false;
+    const list = QUESTIONS[currentSubject];
+    const item = list[currentIndex];
+
+    document.getElementById('topicBadge').textContent = item.topic;
+    document.getElementById('qCounterBadge').textContent = `Асуулт ${currentIndex + 1} / ${list.length}`;
+    document.getElementById('progressFill').style.width = `${(currentIndex / list.length) * 100}%`;
+    document.getElementById('questionText').textContent = item.q;
+
+    const speakBtn = document.getElementById('speakBtn');
+    if (item.speak) {
+      speakBtn.classList.remove('hidden');
+    } else {
+      speakBtn.classList.add('hidden');
+    }
+
+    const optBox = document.getElementById('optionsContainer');
+    optBox.innerHTML = '';
+    item.opts.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-btn';
+      btn.textContent = `${['A', 'B', 'C', 'D'][idx]}) ${optText}`;
+      btn.onclick = () => selectAnswer(idx, btn);
+      optBox.appendChild(btn);
+    });
+
+    document.getElementById('feedbackBox').classList.add('hidden');
+    document.getElementById('nextBtn').classList.add('hidden');
+  }
+
+  function speakCurrentWord() {
+    const item = QUESTIONS[currentSubject][currentIndex];
+    if (!item || !item.speak || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(item.speak);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function selectAnswer(chosenIdx, clickedBtn) {
+    if (answered) return;
+    answered = true;
+
+    const item = QUESTIONS[currentSubject][currentIndex];
+    const buttons = document.querySelectorAll('#optionsContainer .option-btn');
+    buttons.forEach(b => b.disabled = true);
+
+    const fb = document.getElementById('feedbackBox');
+    fb.classList.remove('hidden', 'feedback-ok', 'feedback-err');
+
+    if (chosenIdx === item.ans) {
+      score++;
+      clickedBtn.classList.add('correct');
+      fb.classList.add('feedback-ok');
+      fb.textContent = `✅ Зөв байна! ${item.exp}`;
+    } else {
+      clickedBtn.classList.add('wrong');
+      buttons[item.ans].classList.add('correct');
+      fb.classList.add('feedback-err');
+      fb.textContent = `❌ Буруу байна. ${item.exp}`;
+    }
+
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = currentIndex + 1 < QUESTIONS[currentSubject].length ? 'Дараагийн асуулт →' : 'Нийт дүнг харах 🏆';
+    nextBtn.classList.remove('hidden');
+  }
+
+  function nextQuestion() {
+    currentIndex++;
+    if (currentIndex < QUESTIONS[currentSubject].length) {
+      renderQuestion();
+    } else {
+      finishGame();
+    }
+  }
+
+  function finishGame() {
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('quizContent').classList.add('hidden');
+    document.getElementById('resultContent').classList.remove('hidden');
+
+    const total = QUESTIONS[currentSubject].length;
+    const pct = Math.round((score / total) * 100);
+    document.getElementById('resultHeading').textContent = pct >= 80 ? 'Гайхалтай амжилт!' : 'Сорил амжилттай дууслаа!';
+    document.getElementById('resultSummary').textContent = `Та ${total} асуултаас ${score} зөв хариулж (${pct}%) оноо авлаа.`;
+
+    const key = currentSubject === 'mn' ? 'grade8_mn_best' : 'grade8_en_best';
+    const prev = Number(localStorage.getItem(key) || 0);
+    if (score > prev) localStorage.setItem(key, score);
+    loadProgress();
+
+    document.getElementById('replayBtn').onclick = () => startGame(currentSubject);
+  }
+
+  loadProgress();
+</script>
+</body>
+</html>
