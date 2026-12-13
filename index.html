@@ -3001,31 +3001,37 @@ function doGet(e) {
       btn.textContent = '🚀 AI Багшаар шалгуулах';
     }
   }
-
+    
   function updateGameButtonsByClass() {
     const classInput = document.getElementById('loginStudentClass');
     const headerSub = document.getElementById('headerUserSubtitle');
-    const savedText = ((classInput ? classInput.value : '') + ' ' + (headerSub ? headerSub.textContent : '')).toLowerCase();
+    const userClassText = (typeof currentUser !== 'undefined' && currentUser && currentUser.className) ? currentUser.className : '';
+    const savedText = ((classInput ? classInput.value : '') + ' ' + (headerSub ? headerSub.textContent : '') + ' ' + userClassText).toLowerCase();
 
     const btn3 = document.getElementById('btnGrade3Game');
     const btn8 = document.getElementById('btnGrade8Game');
-    if (!btn3 || !btn8) return;
+    const btn12 = document.getElementById('btnGrade12Eyesh');
 
-    if (savedText.includes('8')) {
-      btn3.style.display = 'none';
-      btn8.style.display = 'inline-flex';
+    if (savedText.includes('12')) {
+      if (btn3) btn3.style.display = 'none';
+      if (btn8) btn8.style.display = 'none';
+      if (btn12) btn12.style.display = 'inline-flex';
+    } else if (savedText.includes('8')) {
+      if (btn3) btn3.style.display = 'none';
+      if (btn8) btn8.style.display = 'inline-flex';
+      if (btn12) btn12.style.display = 'none';
     } else if (savedText.includes('3')) {
-      btn3.style.display = 'inline-flex';
-      btn8.style.display = 'none';
-    } else if (savedText.includes('12')) {
-      btn3.style.display = 'none';
-      btn8.style.display = 'none';
+      if (btn3) btn3.style.display = 'inline-flex';
+      if (btn8) btn8.style.display = 'none';
+      if (btn12) btn12.style.display = 'none';
     } else {
-      btn3.style.display = 'inline-flex';
-      btn8.style.display = 'inline-flex';
+      // Багш эсвэл анги тодорхойгүй үед бүх 3 товчийг харуулна
+      if (btn3) btn3.style.display = 'inline-flex';
+      if (btn8) btn8.style.display = 'inline-flex';
+      if (btn12) btn12.style.display = 'inline-flex';
     }
   }
-
+    
   setInterval(updateGameButtonsByClass, 500);
     document.addEventListener('change', function(e) {
     if (e.target && e.target.tagName === 'SELECT' && typeof renderLeaderboard === 'function') {
