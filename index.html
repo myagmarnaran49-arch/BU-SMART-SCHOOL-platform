@@ -2988,6 +2988,11 @@ function doGet(e) {
   }
 
   setInterval(updateGameButtonsByClass, 500);
+    document.addEventListener('change', function(e) {
+    if (e.target && e.target.tagName === 'SELECT' && typeof renderLeaderboard === 'function') {
+      renderLeaderboard();
+    }
+  });
 </script>
 </body>
 </html>
