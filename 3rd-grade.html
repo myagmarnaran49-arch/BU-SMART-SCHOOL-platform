@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3-р ангийн хичээлийн булан | Монгол хэл & Англи хэл</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Хүүхдэд ээлтэй орчин үеийн хээтэй дэвсгэр */
+        .hub-bg {
+            background-image: radial-gradient(#38bdf8 1.5px, transparent 1.5px), radial-gradient(#f59e0b 1.5px, #ffffff 1.5px);
+            background-size: 42px 42px;
+            background-position: 0 0, 21px 21px;
+            background-color: rgba(255, 255, 255, 0.92);
+        }
+
+        /* 3D Тоглоомын товчлуур */
+        .game-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.16);
+        }
+        .game-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16);
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+        }
+
+        /* Flashcard эргүүлэх эффект */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Анимацууд */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 3.2s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <!-- Баярын цаас (Confetti) -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ==========================================
+         НЭГДСЭН ДЭЭД УДИРДЛАГЫН САМБАР (HEADER)
+         ========================================== -->
+    <header class="w-full max-w-4xl flex items-center justify-between bg-white/95 backdrop-blur-md rounded-3xl px-4 py-3 sm:px-6 sm:py-3.5 shadow-lg border-2 border-sky-200 mb-4 sm:mb-5 z-10">
+        <!-- Нүүр хуудас руу буцах товч -->
+        <button id="hub-back-btn" onclick="goHomeHub()" class="hidden flex items-center gap-2 bg-sky-100 hover:bg-sky-200 text-sky-900 font-black px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl transition cursor-pointer text-sm sm:text-base">
+            <span>←</span>
+            <span>Хичээлийн булан</span>
+        </button>
+
+        <!-- Нүүр хуудсан дээр харагдах гарчиг -->
+        <div id="hub-brand" class="flex items-center gap-2.5">
+            <span class="text-2xl sm:text-3xl">🎒</span>
+            <div>
+                <div class="font-black text-slate-800 text-base sm:text-lg leading-none">3-р анги</div>
+                <div class="text-xs font-bold text-sky-600">Хичээлийн булан</div>
+            </div>
+        </div>
+
+        <!-- Нийт цуглуулсан од ба оноо -->
+        <div class="flex items-center gap-2.5 sm:gap-4">
+            <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 sm:px-4 rounded-2xl" title="Нийт цуглуулсан од">
+                <span class="text-lg sm:text-xl">⭐</span>
+                <span id="hub-total-stars" class="font-black text-amber-800 text-base sm:text-lg">0</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-emerald-100 border-2 border-emerald-300 px-3 py-1.5 sm:px-4 rounded-2xl" title="Нийт оноо">
+                <span class="text-lg sm:text-xl">🏆</span>
+                <span id="hub-total-score" class="font-black text-emerald-800 text-base sm:text-lg">0</span>
+            </div>
+            <button id="sound-btn" onclick="toggleSound()" class="bg-purple-100 hover:bg-purple-200 text-purple-800 p-2 sm:p-2.5 rounded-2xl transition cursor-pointer text-lg sm:text-xl" title="Дуу нээх/хаах">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         ҮНДСЭН АГУУЛГЫН ХАЙРЦАГ
+         ========================================== -->
+    <main class="w-full max-w-4xl hub-bg rounded-[2rem] shadow-2xl border-4 border-white p-5 sm:p-8 relative z-10 transition-all">
+
+        <!-- ******************************************
+             VIEW 1: НЭГДСЭН НҮҮР ХУУДАС (HOME PORTAL)
+             ****************************************** -->
+        <section id="view-hub" class="text-center space-y-6 sm:space-y-8">
+            <div class="inline-flex items-center gap-2 bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 text-white px-5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold tracking-wide shadow-md">
+                <span>✨</span>
+                <span>УХААЛАГ СУРГУУЛИЙН ЦАХИМ ДАСГАЛ</span>
+            </div>
+
+            <div class="space-y-2">
+                <div class="text-5xl sm:text-6xl animate-float inline-block">🚀📚🌟</div>
+                <h1 class="text-3xl sm:text-5xl font-black text-slate-800 leading-tight">
+                    3-р ангийн <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-600">хичээлийн булан</span>
+                </h1>
+                <p class="text-slate-600 font-bold text-base sm:text-lg max-w-2xl mx-auto">
+                    Сайн уу, бяцхан сурагч аа! Хичээлээ сонгоод хөгжилтэй тоглоомуудаар мэдлэгээ сорьж, алтан оддоо цуглуулаарай!
+                </p>
+            </div>
+
+            <!-- 2 Хичээлийн том сонголтын карт -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 text-left pt-2">
+                
+                <!-- КАРТ 1: МОНГОЛ ХЭЛ -->
+                <div class="bg-gradient-to-br from-amber-50 via-white to-orange-50 border-4 border-amber-300 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between shadow-md hover:shadow-xl transition-all group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-amber-400 text-amber-950 font-black text-xs sm:text-sm px-3.5 py-1 rounded-full">
+                                🇲🇳 МОНГОЛ ХЭЛ
+                            </span>
+                            <span class="text-4xl sm:text-5xl group-hover:scale-110 transition">🐎</span>
+                        </div>
+
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                                Монгол хэлний хөгжөөнт аялал
+                            </h2>
+                            <p class="text-slate-600 font-bold text-sm sm:text-base leading-relaxed">
+                                Үгийн утга, зөв бичих дүрэм, өгүүлбэр бүтээх 3 үе шаттай аялал
+                            </p>
+                        </div>
+
+                        <!-- Монгол хэлний ахицын тэмдэг -->
+                        <div class="bg-white/90 border border-amber-200 rounded-2xl p-3 flex items-center justify-between text-xs sm:text-sm font-extrabold">
+                            <span class="text-slate-500">Таны амжилт:</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-amber-600">⭐ <span id="mn-saved-stars">0</span></span>
+                                <span class="text-emerald-600">🎯 <span id="mn-saved-score">0</span> оноо</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="openMongolianGame()" class="game-btn mt-6 w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-lg sm:text-xl py-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Тоглож эхлэх</span>
+                        <span>➔</span>
+                    </button>
+                </div>
+
+                <!-- КАРТ 2: АНГЛИ ХЭЛ -->
+                <div class="bg-gradient-to-br from-indigo-50 via-white to-pink-50 border-4 border-indigo-300 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between shadow-md hover:shadow-xl transition-all group">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-indigo-500 text-white font-black text-xs sm:text-sm px-3.5 py-1 rounded-full">
+                                🇬🇧 АНГЛИ ХЭЛ (ENGLISH)
+                            </span>
+                            <span class="text-4xl sm:text-5xl group-hover:scale-110 transition">🦁</span>
+                        </div>
+
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                                Англи хэлний хөгжөөнт аялал
+                            </h2>
+                            <p class="text-slate-600 font-bold text-sm sm:text-base leading-relaxed">
+                                Шинэ үгс цээжлэх (Flashcards) болон 3 үе шаттай хөгжөөнт тоглоом
+                            </p>
+                        </div>
+
+                        <!-- Англи хэлний ахицын тэмдэг -->
+                        <div class="bg-white/90 border border-indigo-200 rounded-2xl p-3 flex items-center justify-between text-xs sm:text-sm font-extrabold">
+                            <span class="text-slate-500">Таны амжилт:</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-amber-600">⭐ <span id="en-saved-stars">0</span></span>
+                                <span class="text-emerald-600">🎯 <span id="en-saved-score">0</span> оноо</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="openEnglishGame()" class="game-btn mt-6 w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-lg sm:text-xl py-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Суралцах & Тоглох</span>
+                        <span>➔</span>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Оноо тэглэх жижиг товч (Хэрэв өөр сурагч суувал) -->
+            <div class="pt-2">
+                <button onclick="resetAllProgress()" class="text-slate-400 hover:text-rose-500 font-bold text-xs underline cursor-pointer transition">
+                    Оноог шинэчлэх (Өөр сурагч тоглох)
+                </button>
+            </div>
+        </section>
+
+        <!-- ******************************************
+             VIEW 2: МОНГОЛ ХЭЛНИЙ ТОГЛООМ
+             ****************************************** -->
+        <section id="view-mongolian" class="hidden space-y-6">
+            <!-- Үе сонгох дэд цэс -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-100/80 p-3 rounded-2xl border border-amber-300">
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="mnStartStage(0)" id="mn-tab-0" class="mn-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">1. Үгийн утга</button>
+                    <button onclick="mnStartStage(1)" id="mn-tab-1" class="mn-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">2. Зөв бичих</button>
+                    <button onclick="mnStartStage(2)" id="mn-tab-2" class="mn-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">3. Өгүүлбэр</button>
+                </div>
+                <span id="mn-progress-text" class="font-black text-amber-900 text-xs sm:text-sm px-2">
+                    Асуулт 1 / 4
+                </span>
+            </div>
+
+            <!-- Явцын шугам -->
+            <div class="w-full bg-slate-200 h-3.5 rounded-full overflow-hidden p-0.5">
+                <div id="mn-progress-bar" class="bg-gradient-to-r from-amber-400 to-orange-500 h-full rounded-full transition-all duration-500" style="width: 25%"></div>
+            </div>
+
+            <!-- Тоглоомын талбар -->
+            <div id="mn-play-area" class="space-y-5">
+                <div id="mn-question-card" class="bg-white border-3 border-amber-200 rounded-3xl p-6 sm:p-8 text-center shadow-sm space-y-3">
+                    <span id="mn-q-tag" class="inline-block bg-amber-100 text-amber-800 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm">
+                        Эсрэг утгатай үг
+                    </span>
+                    <div id="mn-q-emoji" class="text-5xl sm:text-6xl">🏔️</div>
+                    <h2 id="mn-q-text" class="text-xl sm:text-3xl font-black text-slate-800 leading-snug">
+                        Асуулт энд гарна
+                    </h2>
+                </div>
+
+                <!-- Сонголтот хариултууд -->
+                <div id="mn-options-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                <!-- Өгүүлбэр эвлүүлэх хэсэг (3-р үе) -->
+                <div id="mn-sentence-box" class="hidden space-y-4">
+                    <div id="mn-selected-words" class="bg-amber-50 border-3 border-dashed border-amber-300 rounded-3xl p-4 sm:p-5 min-h-[84px] flex flex-wrap items-center justify-center gap-2.5">
+                        <span class="text-amber-500 font-bold text-sm sm:text-base">Доорх үгс дээр дарж өгүүлбэр бүтээгээрэй...</span>
+                    </div>
+                    <div id="mn-word-bank" class="flex flex-wrap items-center justify-center gap-2.5"></div>
+                    <div class="flex items-center justify-center gap-3 pt-1">
+                        <button onclick="mnClearSentence()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold px-5 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                            🔄 Дахин эхлэх
+                        </button>
+                        <button onclick="mnCheckSentence()" class="game-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-7 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                            ✅ Шалгах
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Тайлбар хайрцаг -->
+                <div id="mn-feedback-box" class="hidden rounded-3xl p-5 border-3 animate-pop">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-start gap-3 text-left">
+                            <span id="mn-fb-icon" class="text-3xl sm:text-4xl">🎉</span>
+                            <div>
+                                <h4 id="mn-fb-title" class="font-black text-lg sm:text-xl">Зөв байна!</h4>
+                                <p id="mn-fb-exp" class="font-bold text-sm sm:text-base mt-1 opacity-90"></p>
+                            </div>
+                        </div>
+                        <button onclick="mnNextQuestion()" class="game-btn w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg whitespace-nowrap cursor-pointer">
+                            Дараагийнх ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ******************************************
+             VIEW 3: АНГЛИ ХЭЛНИЙ ТОГЛООМ (STUDY + PLAY)
+             ****************************************** -->
+        <section id="view-english" class="hidden space-y-6">
+            <!-- Суралцах ба Тоглох горим солих товчлуур -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-indigo-100/80 p-3 rounded-2xl border border-indigo-300">
+                <div class="flex gap-2">
+                    <button onclick="enSwitchMode('study')" id="en-mode-study" class="font-black text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer transition">
+                        📖 Суралцах (Flashcards)
+                    </button>
+                    <button onclick="enSwitchMode('play')" id="en-mode-play" class="font-black text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer transition">
+                        🎮 Тоглох (3 үе шат)
+                    </button>
+                </div>
+                <span id="en-header-info" class="font-black text-indigo-900 text-xs sm:text-sm px-2">
+                    Карт 1 / 16
+                </span>
+            </div>
+
+            <!-- A. АНГЛИ ХЭЛ: СУРАЛЦАХ ГОРИМ (FLASHCARDS) -->
+            <div id="en-study-area" class="space-y-5 text-center">
+                <!-- Сэдвийн шүүлтүүр -->
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button onclick="enFilterCards('all', this)" class="en-cat-btn bg-indigo-600 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer">Бүгд</button>
+                    <button onclick="enFilterCards('Animals', this)" class="en-cat-btn bg-white text-slate-700 font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border border-slate-200 cursor-pointer">🐶 Амьтад</button>
+                    <button onclick="enFilterCards('Colors', this)" class="en-cat-btn bg-white text-slate-700 font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border border-slate-200 cursor-pointer">🎨 Өнгө</button>
+                    <button onclick="enFilterCards('Fruits', this)" class="en-cat-btn bg-white text-slate-700 font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border border-slate-200 cursor-pointer">🍎 Жимс</button>
+                    <button onclick="enFilterCards('Numbers', this)" class="en-cat-btn bg-white text-slate-700 font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border border-slate-200 cursor-pointer">🔢 Тоо 1-10</button>
+                </div>
+
+                <!-- Эргэдэг карт -->
+                <div class="perspective-1000 max-w-md mx-auto h-64 sm:h-72 cursor-pointer" onclick="enFlipCard()">
+                    <div id="en-flashcard-inner" class="flip-card-inner relative w-full h-full">
+                        <!-- Нүүр тал -->
+                        <div class="flip-card-front absolute inset-0 bg-white border-4 border-indigo-300 rounded-[2rem] shadow-lg p-6 flex flex-col items-center justify-center space-y-2">
+                            <span id="fc-cat" class="bg-indigo-100 text-indigo-800 font-extrabold text-xs px-3 py-0.5 rounded-full">Animals</span>
+                            <div id="fc-emoji" class="text-6xl sm:text-7xl">🐶</div>
+                            <h2 id="fc-en" class="text-3xl sm:text-4xl font-black text-slate-800">Dog</h2>
+                            <p id="fc-phonetic" class="text-indigo-500 font-bold text-sm">[дог]</p>
+                            <p class="text-slate-400 font-bold text-xs pt-1">👆 Дарж монгол утгыг хараарай</p>
+                        </div>
+                        <!-- Ар тал -->
+                        <div class="flip-card-back absolute inset-0 bg-gradient-to-br from-indigo-50 to-pink-50 border-4 border-pink-400 rounded-[2rem] shadow-lg p-6 flex flex-col items-center justify-center space-y-3">
+                            <span class="bg-pink-200 text-pink-900 font-extrabold text-xs px-3 py-0.5 rounded-full">Монгол утга</span>
+                            <h2 id="fc-mn" class="text-3xl sm:text-4xl font-black text-indigo-950">Нохой</h2>
+                            <div class="bg-white/90 rounded-2xl p-3 w-full">
+                                <p id="fc-ex-en" class="font-extrabold text-slate-800 text-sm sm:text-base">"It is a big dog."</p>
+                                <p id="fc-ex-mn" class="font-bold text-slate-500 text-xs mt-0.5">(Энэ бол том нохой.)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карт удирдах товчлуурууд -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="enPrevCard()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-800 font-black px-4 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                        ⬅️ Өмнөх
+                    </button>
+                    <button onclick="enSpeakCard()" class="game-btn bg-sky-500 hover:bg-sky-600 text-white font-black px-6 py-3 rounded-2xl text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+                        <span>🔊</span>
+                        <span>Сонсох</span>
+                    </button>
+                    <button onclick="enNextCard()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-800 font-black px-4 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                        Дараах ➡️
+                    </button>
+                </div>
+
+                <div class="pt-1">
+                    <button onclick="enSwitchMode('play')" class="game-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-8 py-3.5 rounded-3xl text-base sm:text-lg cursor-pointer">
+                        🚀 Одоо тоглож эхлэх!
+                    </button>
+                </div>
+            </div>
+
+            <!-- B. АНГЛИ ХЭЛ: ТОГЛОХ ГОРИМ (3 ҮЕ ШАТ) -->
+            <div id="en-play-area" class="hidden space-y-5">
+                <!-- Үе сонгох товч -->
+                <div class="flex flex-wrap gap-1.5 justify-center">
+                    <button onclick="enStartStage(0)" id="en-tab-0" class="en-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">1. Vocabulary</button>
+                    <button onclick="enStartStage(1)" id="en-tab-1" class="en-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">2. Spelling & Grammar</button>
+                    <button onclick="enStartStage(2)" id="en-tab-2" class="en-stage-tab font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer transition">3. Sentence Builder</button>
+                </div>
+
+                <!-- Явцын шугам -->
+                <div class="w-full bg-slate-200 h-3.5 rounded-full overflow-hidden p-0.5">
+                    <div id="en-progress-bar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full rounded-full transition-all duration-500" style="width: 25%"></div>
+                </div>
+
+                <!-- Асуултын карт -->
+                <div id="en-question-card" class="bg-white border-3 border-indigo-200 rounded-3xl p-6 sm:p-7 text-center shadow-sm space-y-3">
+                    <div class="flex items-center justify-center gap-2">
+                        <span id="en-q-tag" class="inline-block bg-indigo-100 text-indigo-800 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm">
+                            Vocabulary
+                        </span>
+                        <button onclick="enSpeakQuestion()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold px-3 py-1 rounded-full text-xs sm:text-sm flex items-center gap-1 cursor-pointer transition">
+                            <span>🔊</span>
+                            <span>Сонсох</span>
+                        </button>
+                    </div>
+                    <div id="en-q-emoji" class="text-5xl sm:text-6xl">🍎</div>
+                    <h2 id="en-q-text" class="text-xl sm:text-3xl font-black text-slate-800 leading-snug">
+                        Question
+                    </h2>
+                    <p id="en-q-hint" class="hidden text-indigo-600 font-extrabold text-sm sm:text-base"></p>
+                </div>
+
+                <!-- Сонголтот хариултууд -->
+                <div id="en-options-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                <!-- Өгүүлбэр эвлүүлэх хэсэг (3-р үе) -->
+                <div id="en-sentence-box" class="hidden space-y-4">
+                    <div id="en-selected-words" class="bg-indigo-50 border-3 border-dashed border-indigo-300 rounded-3xl p-4 sm:p-5 min-h-[84px] flex flex-wrap items-center justify-center gap-2.5">
+                        <span class="text-indigo-400 font-bold text-sm sm:text-base">Доорх англи үгс дээр дарж өгүүлбэр бүтээгээрэй...</span>
+                    </div>
+                    <div id="en-word-bank" class="flex flex-wrap items-center justify-center gap-2.5"></div>
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <button onclick="enClearSentence()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold px-5 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                            🔄 Дахин эхлэх
+                        </button>
+                        <button onclick="enSpeakQuestion()" class="game-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold px-5 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                            🗣️ Сонсох
+                        </button>
+                        <button onclick="enCheckSentence()" class="game-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-7 py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                            ✅ Шалгах
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Тайлбар хайрцаг -->
+                <div id="en-feedback-box" class="hidden rounded-3xl p-5 border-3 animate-pop">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-start gap-3 text-left">
+                            <span id="en-fb-icon" class="text-3xl sm:text-4xl">🎉</span>
+                            <div>
+                                <h4 id="en-fb-title" class="font-black text-lg sm:text-xl">Great job!</h4>
+                                <p id="en-fb-exp" class="font-bold text-sm sm:text-base mt-1 opacity-90"></p>
+                            </div>
+                        </div>
+                        <button onclick="enNextQuestion()" class="game-btn w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg whitespace-nowrap cursor-pointer">
+                            Дараагийнх ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ******************************************
+             VIEW 4: БАЯР ХҮРГЭЕ БА БАТЛАМЖ (CERTIFICATE)
+             ****************************************** -->
+        <section id="view-certificate" class="hidden text-center space-y-6 py-3">
+            <div class="text-7xl sm:text-8xl animate-float">🏆</div>
+
+            <div class="inline-block bg-amber-100 border-2 border-amber-400 text-amber-800 font-black px-5 py-1.5 rounded-full text-xs sm:text-sm">
+                БАЯР ХҮРГЭЕ! CONGRATULATIONS!
+            </div>
+
+            <h2 id="cert-title" class="text-3xl sm:text-4xl font-black text-slate-800">
+                Онц сайн байлаа!
+            </h2>
+            <p id="cert-subtitle" class="text-slate-600 font-bold text-base sm:text-lg max-w-xl mx-auto">
+                Чи даалгавруудаа амжилттай гүйцэтгэж алтан оддыг цуглууллаа.
+            </p>
+
+            <!-- Батламж карт -->
+            <div class="bg-gradient-to-br from-amber-50 via-white to-sky-50 border-4 border-amber-300 rounded-3xl p-6 max-w-md mx-auto shadow-lg space-y-4">
+                <div class="text-xs font-black tracking-widest text-amber-600 uppercase">УРАМШУУЛЛЫН БАТЛАМЖ</div>
+                <div class="flex justify-center gap-5 py-1">
+                    <div class="bg-white px-5 py-3 rounded-2xl shadow-sm border border-amber-200">
+                        <div class="text-xs font-bold text-slate-500">Энэ удаад авсан од</div>
+                        <div class="text-2xl sm:text-3xl font-black text-amber-500 mt-1">⭐ <span id="cert-stars">0</span></div>
+                    </div>
+                    <div class="bg-white px-5 py-3 rounded-2xl shadow-sm border border-emerald-200">
+                        <div class="text-xs font-bold text-slate-500">Авсан оноо</div>
+                        <div class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">🎯 <span id="cert-score">0</span></div>
+                    </div>
+                </div>
+                <div id="cert-badge" class="font-black text-lg text-indigo-700">
+                    Цол: 3-р ангийн Шилдэг сурагч 🌟
+                </div>
+            </div>
+
+            <!-- Үйлдлийн товчлуурууд -->
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
+                <button id="cert-next-stage-btn" onclick="continueNextStage()" class="hidden game-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg cursor-pointer">
+                    Дараагийн үе рүү орох ➔
+                </button>
+                <button onclick="replayCurrentSubject()" class="game-btn bg-amber-500 hover:bg-amber-600 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg cursor-pointer">
+                    🔄 Дахин тоглох
+                </button>
+                <button onclick="goHomeHub()" class="game-btn bg-sky-600 hover:bg-sky-700 text-white font-black px-7 py-3.5 rounded-2xl text-base sm:text-lg cursor-pointer">
+                    🏠 Нүүр хуудас руу буцах
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. LOCALSTORAGE АХИЦ ХАДГАЛАХ СИСТЕМ
+        // ==========================================
+        const STORAGE_KEY = 'bu_smart_school_3rd_grade_progress';
+
+        let progressState = {
+            mnStars: 0,
+            mnScore: 0,
+            enStars: 0,
+            enScore: 0
+        };
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    progressState = { ...progressState, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn("Storage load error:", e);
+            }
+            updateHubUI();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(progressState));
+            } catch (e) {
+                console.warn("Storage save error:", e);
+            }
+            updateHubUI();
+        }
+
+        function updateHubUI() {
+            const totalStars = progressState.mnStars + progressState.enStars;
+            const totalScore = progressState.mnScore + progressState.enScore;
+
+            document.getElementById('hub-total-stars').textContent = totalStars;
+            document.getElementById('hub-total-score').textContent = totalScore;
+
+            document.getElementById('mn-saved-stars').textContent = progressState.mnStars;
+            document.getElementById('mn-saved-score').textContent = progressState.mnScore;
+            document.getElementById('en-saved-stars').textContent = progressState.enStars;
+            document.getElementById('en-saved-score').textContent = progressState.enScore;
+        }
+
+        function resetAllProgress() {
+            playClickSound();
+            progressState = { mnStars: 0, mnScore: 0, enStars: 0, enScore: 0 };
+            saveProgress();
+        }
+
+        // Эх платформ (bu-smart-school-platform.onrender.com) руу оноо илгээх
+        function notifyParentPlatform(subject, score, maxScore) {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({
+                        type: 'GAME_COMPLETED',
+                        subject: subject,
+                        score: score,
+                        maxScore: maxScore
+                    }, '*');
+                }
+            } catch (e) {
+                console.warn("postMessage error:", e);
+            }
+        }
+
+        // ==========================================
+        // 2. ДУУНЫ ЭФФЕКТ БА TEXT-TO-SPEECH (en-US)
+        // ==========================================
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playCorrectSound() {
+            playTone(523.25, 'sine', 0.14, 0);
+            playTone(659.25, 'sine', 0.14, 0.09);
+            playTone(783.99, 'sine', 0.28, 0.18);
+        }
+
+        function playWrongSound() {
+            playTone(220, 'triangle', 0.18, 0);
+            playTone(180, 'triangle', 0.28, 0.14);
+        }
+
+        function playClickSound() {
+            playTone(460, 'sine', 0.07, 0);
+        }
+
+        function playVictorySound() {
+            [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => playTone(n, 'sine', 0.25, i * 0.11));
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playClickSound();
+        }
+
+        function speakEnglish(text) {
+            if (!soundEnabled || !text) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'en-US';
+                utter.rate = 0.85;
+                utter.pitch = 1.05;
+                window.speechSynthesis.speak(utter);
+            }
+        }
+
+        // ==========================================
+        // 3. CONFETTI БАЯР ХҮРГЭХ ЭФФЕКТ
+        // ==========================================
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiParticles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function triggerConfetti(amount = 55) {
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+            for (let i = 0; i < amount; i++) {
+                confettiParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: -20 - Math.random() * 80,
+                    size: Math.random() * 9 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 4 + 3,
+                    speedX: (Math.random() - 0.5) * 4,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 10
+                });
+            }
+        }
+
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiParticles.forEach((p, idx) => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rotation += p.rotationSpeed;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+                if (p.y > canvas.height + 20) confettiParticles.splice(idx, 1);
+            });
+            requestAnimationFrame(updateConfetti);
+        }
+        updateConfetti();
+
+        // ==========================================
+        // 4. ДЭЛГЭЦ ХООРОНД ШИЛЖИХ УДИРДЛАГА
+        // ==========================================
+        let activeSubject = null; // 'mongolian' | 'english'
+
+        function switchView(viewId) {
+            ['view-hub', 'view-mongolian', 'view-english', 'view-certificate'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+
+            const backBtn = document.getElementById('hub-back-btn');
+            const brand = document.getElementById('hub-brand');
+            if (viewId === 'view-hub') {
+                backBtn.classList.add('hidden');
+                brand.classList.remove('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+                brand.classList.add('hidden');
+            }
+        }
+
+        function goHomeHub() {
+            playClickSound();
+            activeSubject = null;
+            switchView('view-hub');
+        }
+
+        // ==========================================
+        // 5. МОНГОЛ ХЭЛНИЙ ТОГЛООМЫН ӨГӨГДӨЛ БА ЛОГИК
+        // ==========================================
+        const mnStages = [
+            {
+                title: "1-р үе: Үгийн утга",
+                questions: [
+                    {
+                        type: "choice",
+                        tag: "Эсрэг утгатай үг",
+                        emoji: "🏔️",
+                        question: "«Өндөр» гэдэг үгийн эсрэг утга аль нь вэ?",
+                        options: ["Урт", "Намхан", "Өргөн", "Том"],
+                        correct: 1,
+                        explanation: "«Өндөр» гэдгийн эсрэг утга нь «Намхан» юм. Жишээ нь: Өндөр уул — Намхан толгод."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Ойролцоо утгатай үг",
+                        emoji: "🐆",
+                        question: "«Хурдан» гэдэг үгийн ойролцоо утга аль нь вэ?",
+                        options: ["Удаан", "Түргэн", "Зөөлөн", "Хүнд"],
+                        correct: 1,
+                        explanation: "«Хурдан» ба «Түргэн» хоёр нь ижил төстэй утга илэрхийлдэг ойролцоо утгатай үгс юм."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Зүйр цэцэн үг",
+                        emoji: "🤝",
+                        question: "Зүйр үгийг гүйцээгээрэй: «Эвт шаазгай ... барина»",
+                        options: ["Шувуу", "Буга", "Загас", "Туулай"],
+                        correct: 1,
+                        explanation: "«Эвт шаазгай буга барина» — Эв нэгдэлтэй байвал ямар ч том ажлыг бүтээж чадна гэсэн утгатай."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Эсрэг утгатай үг",
+                        emoji: "🌙",
+                        question: "«Харанхуй» гэдэг үгийн эсрэг утга аль нь вэ?",
+                        options: ["Бүрхэг", "Гэрэлтэй", "Шөнө", "Сүүдэр"],
+                        correct: 1,
+                        explanation: "«Харанхуй»-н эсрэг утга нь «Гэрэлтэй» юм."
+                    }
+                ]
+            },
+            {
+                title: "2-р үе: Зөв бичих дүрэм",
+                questions: [
+                    {
+                        type: "choice",
+                        tag: "Зөөлний тэмдэг 'ь' -> 'и' болох",
+                        emoji: "🐎",
+                        question: "«Морь + ийг» гэснийг зөв залган бичсэн нь аль вэ?",
+                        options: ["Морьыг", "Морийг", "Морьийг", "Морыг"],
+                        correct: 1,
+                        explanation: "Үгийн эцсийн зөөлний тэмдэг (ь)-ийн дараа эгшиг залгахад 'ь' нь 'и' болж «Морийг» гэж бичнэ."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Эгшиг гээгдэх дүрэм",
+                        emoji: "🏡",
+                        question: "«Харь + ах» гэсэн үйл үгийг хэрхэн зөв бичих вэ?",
+                        options: ["Харьах", "Харих", "Харьх", "Харых"],
+                        correct: 1,
+                        explanation: "Зөөлний тэмдгийн (ь) дараа эгшиг орвол 'ь' нь 'и' болж, арын балархай эгшиг гээгдэн «Харих» болно."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Эр, эм үг ялгах",
+                        emoji: "🌸",
+                        question: "Дараах үгсээс аль нь ЭМ үг вэ?",
+                        options: ["Нар", "Уул", "Цэцэг", "Алтан"],
+                        correct: 2,
+                        explanation: "«Цэцэг» гэдэг үгэнд эм эгшиг 'э' орсон тул эм үг юм."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Эгшиг гээгдэх дүрэм",
+                        emoji: "🦅",
+                        question: "«Шувуу + аас» гэснийг зөв залган бичсэн нь аль вэ?",
+                        options: ["Шувуунаас", "Шувуаас", "Шувнаас", "Шувууас"],
+                        correct: 0,
+                        explanation: "Урт эгшгээр төгссөн үгэнд урт эгшгээр эхэлсэн залгавар залгахад дунд нь «н» жийрэглэн «Шувуунаас» болно."
+                    }
+                ]
+            },
+            {
+                title: "3-р үе: Өгүүлбэр ба Асуулт",
+                questions: [
+                    {
+                        type: "choice",
+                        tag: "Асуулт олох (Хэн? Юу?)",
+                        emoji: "👩‍🏫",
+                        question: "«Багш» гэдэг үгэнд ямар асуулт тавих вэ?",
+                        options: ["Юу?", "Хэн?", "Ямар?", "Яав?"],
+                        correct: 1,
+                        explanation: "Зөвхөн хүнийг заасан үгэнд «Хэн?» гэдэг асуулт тавина. Багш — Хэн?"
+                    },
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "☀️",
+                        question: "Холилдсон үгсээс зөв өгүүлбэр бүтээгээрэй:",
+                        words: ["туяа", "Алтан", "туслаа.", "нарны"],
+                        correctSentence: "Алтан нарны туяа туслаа.",
+                        explanation: "Зөв өгүүлбэр: «Алтан нарны туяа туслаа.» (Ямар? Юуны? Юу? Яав?)"
+                    },
+                    {
+                        type: "choice",
+                        tag: "Асуулт олох (Ямар? Яав?)",
+                        emoji: "🏃‍♂️",
+                        question: "«Гүйв» гэдэг үгэнд ямар асуулт тавих вэ?",
+                        options: ["Ямар?", "Хэн?", "Яав?", "Юу?"],
+                        correct: 2,
+                        explanation: "Хүн, амьтан, юмсын үйл хөдлөлийг заасан үгэнд «Яав?» гэдэг асуулт тавина."
+                    },
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "📚",
+                        question: "Үгсийг эвлүүлж утга төгс өгүүлбэр болгоорой:",
+                        words: ["уншлаа.", "Бат", "сонирхолтой", "ном"],
+                        correctSentence: "Бат сонирхолтой ном уншлаа.",
+                        explanation: "Зөв өгүүлбэр: «Бат сонирхолтой ном уншлаа.»"
+                    }
+                ]
+            }
+        ];
+
+        let mnStageIdx = 0;
+        let mnQIdx = 0;
+        let mnAnswered = false;
+        let mnSelectedWords = [];
+        let sessionStars = 0;
+        let sessionScore = 0;
+
+        function openMongolianGame() {
+            playClickSound();
+            activeSubject = 'mongolian';
+            sessionStars = 0;
+            sessionScore = 0;
+            switchView('view-mongolian');
+            mnStartStage(0);
+        }
+
+        function mnStartStage(idx) {
+            playClickSound();
+            mnStageIdx = idx;
+            mnQIdx = 0;
+
+            document.querySelectorAll('.mn-stage-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = "mn-stage-tab bg-amber-500 text-white font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer shadow-sm";
+                } else {
+                    btn.className = "mn-stage-tab bg-white text-amber-900 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer hover:bg-amber-200";
+                }
+            });
+
+            mnLoadQuestion();
+        }
+
+        function mnLoadQuestion() {
+            mnAnswered = false;
+            const stage = mnStages[mnStageIdx];
+            const q = stage.questions[mnQIdx];
+
+            document.getElementById('mn-progress-text').textContent = `Асуулт ${mnQIdx + 1} / ${stage.questions.length}`;
+            document.getElementById('mn-progress-bar').style.width = `${((mnQIdx + 1) / stage.questions.length) * 100}%`;
+
+            document.getElementById('mn-q-tag').textContent = q.tag;
+            document.getElementById('mn-q-emoji').textContent = q.emoji;
+            document.getElementById('mn-q-text').textContent = q.question;
+            document.getElementById('mn-feedback-box').classList.add('hidden');
+            document.getElementById('mn-question-card').classList.remove('animate-shake', 'animate-pop');
+
+            const optBox = document.getElementById('mn-options-box');
+            const sentBox = document.getElementById('mn-sentence-box');
+
+            if (q.type === 'choice') {
+                optBox.classList.remove('hidden');
+                sentBox.classList.add('hidden');
+                optBox.innerHTML = '';
+
+                const letters = ['А', 'Б', 'В', 'Г'];
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "game-btn bg-white hover:bg-amber-50 border-3 border-slate-200 hover:border-amber-400 p-4 rounded-2xl flex items-center gap-3.5 text-left cursor-pointer";
+                    btn.innerHTML = `
+                        <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-800 font-black text-base sm:text-lg flex items-center justify-center shrink-0">${letters[i]}</span>
+                        <span class="font-extrabold text-slate-800 text-lg sm:text-xl">${opt}</span>
+                    `;
+                    btn.onclick = () => mnHandleChoice(i, btn);
+                    optBox.appendChild(btn);
+                });
+            } else {
+                optBox.classList.add('hidden');
+                sentBox.classList.remove('hidden');
+                mnInitSentence(q.words);
+            }
+        }
+
+        function mnHandleChoice(selectedIdx, btn) {
+            if (mnAnswered) return;
+            mnAnswered = true;
+
+            const q = mnStages[mnStageIdx].questions[mnQIdx];
+            const buttons = document.getElementById('mn-options-box').querySelectorAll('button');
+            buttons.forEach((b, i) => {
+                b.disabled = true;
+                if (i === q.correct) {
+                    b.classList.remove('bg-white', 'border-slate-200');
+                    b.classList.add('bg-emerald-100', 'border-emerald-500');
+                }
+            });
+
+            if (selectedIdx === q.correct) {
+                sessionStars += 1;
+                sessionScore += 10;
+                progressState.mnStars += 1;
+                progressState.mnScore += 10;
+                saveProgress();
+                playCorrectSound();
+                triggerConfetti(45);
+                document.getElementById('mn-question-card').classList.add('animate-pop');
+                mnShowFeedback(true, "Зөв байна! Мундаг! 🌟", q.explanation);
+            } else {
+                btn.classList.remove('bg-white', 'border-slate-200');
+                btn.classList.add('bg-rose-100', 'border-rose-500');
+                playWrongSound();
+                document.getElementById('mn-question-card').classList.add('animate-shake');
+                mnShowFeedback(false, "Анхаараарай, дүрмээ сэргээн саная! 💡", q.explanation);
+            }
+        }
+
+        function mnInitSentence(words) {
+            mnSelectedWords = [];
+            const bank = document.getElementById('mn-word-bank');
+            bank.innerHTML = '';
+            const selBox = document.getElementById('mn-selected-words');
+            selBox.classList.remove('bg-emerald-50', 'border-emerald-400', 'bg-rose-50', 'border-rose-400');
+
+            const shuffled = words.map((w, i) => ({ word: w, id: i })).sort(() => Math.random() - 0.5);
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `mn-bank-${item.id}`;
+                btn.textContent = item.word;
+                btn.className = "game-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-950 font-black text-lg sm:text-xl px-4 py-2.5 rounded-2xl cursor-pointer";
+                btn.onclick = () => {
+                    if (mnAnswered) return;
+                    playClickSound();
+                    mnSelectedWords.push(item);
+                    btn.classList.add('opacity-30', 'pointer-events-none');
+                    mnRenderSelected();
+                };
+                bank.appendChild(btn);
+            });
+            mnRenderSelected();
+        }
+
+        function mnRenderSelected() {
+            const box = document.getElementById('mn-selected-words');
+            if (mnSelectedWords.length === 0) {
+                box.innerHTML = `<span class="text-amber-500 font-bold text-sm sm:text-base">Доорх үгс дээр дарж өгүүлбэр бүтээгээрэй...</span>`;
+                return;
+            }
+            box.innerHTML = '';
+            mnSelectedWords.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = item.word;
+                btn.className = "game-btn bg-amber-500 hover:bg-amber-600 text-white font-black text-lg sm:text-xl px-4 py-2.5 rounded-2xl cursor-pointer animate-pop";
+                btn.onclick = () => {
+                    if (mnAnswered) return;
+                    playClickSound();
+                    const removed = mnSelectedWords.splice(idx, 1)[0];
+                    document.getElementById(`mn-bank-${removed.id}`).classList.remove('opacity-30', 'pointer-events-none');
+                    mnRenderSelected();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function mnClearSentence() {
+            if (mnAnswered) return;
+            playClickSound();
+            mnInitSentence(mnStages[mnStageIdx].questions[mnQIdx].words);
+        }
+
+        function mnCheckSentence() {
+            if (mnAnswered) return;
+            const q = mnStages[mnStageIdx].questions[mnQIdx];
+            const box = document.getElementById('mn-selected-words');
+
+            if (mnSelectedWords.length < q.words.length) {
+                box.classList.add('animate-shake', 'border-rose-400');
+                playWrongSound();
+                setTimeout(() => box.classList.remove('animate-shake', 'border-rose-400'), 450);
+                return;
+            }
+
+            mnAnswered = true;
+            const formed = mnSelectedWords.map(w => w.word).join(' ');
+            if (formed === q.correctSentence) {
+                sessionStars += 2;
+                sessionScore += 15;
+                progressState.mnStars += 2;
+                progressState.mnScore += 15;
+                saveProgress();
+                playCorrectSound();
+                triggerConfetti(60);
+                box.classList.add('bg-emerald-50', 'border-emerald-400');
+                mnShowFeedback(true, "Гайхалтай! Өгүүлбэрээ яг зөв эвлүүллээ! 🌟", q.explanation);
+            } else {
+                playWrongSound();
+                box.classList.add('bg-rose-50', 'border-rose-400', 'animate-shake');
+                mnShowFeedback(false, "Үгсийн дараалал буруу байна. Зөв хариултыг харцгаая! 💡", q.explanation);
+            }
+        }
+
+        function mnShowFeedback(isOk, title, exp) {
+            const box = document.getElementById('mn-feedback-box');
+            box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-400', 'text-rose-900');
+            if (isOk) {
+                box.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
+                document.getElementById('mn-fb-icon').textContent = "🎉";
+            } else {
+                box.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
+                document.getElementById('mn-fb-icon').textContent = "🦉";
+            }
+            document.getElementById('mn-fb-title').textContent = title;
+            document.getElementById('mn-fb-exp').textContent = exp;
+        }
+
+        function mnNextQuestion() {
+            playClickSound();
+            const stage = mnStages[mnStageIdx];
+            if (mnQIdx + 1 < stage.questions.length) {
+                mnQIdx++;
+                mnLoadQuestion();
+            } else {
+                showCertificate('mongolian', mnStageIdx < mnStages.length - 1);
+            }
+        }
+
+        // ==========================================
+        // 6. АНГЛИ ХЭЛНИЙ ТОГЛООМЫН ӨГӨГДӨЛ БА ЛОГИК
+        // ==========================================
+        const enFlashcards = [
+            // Animals
+            { cat: "Animals", emoji: "🐶", en: "Dog", phonetic: "[дог]", mn: "Нохой", exEn: "It is a big dog.", exMn: "Энэ бол том нохой." },
+            { cat: "Animals", emoji: "🐱", en: "Cat", phonetic: "[кэт]", mn: "Муур", exEn: "The cat is small.", exMn: "Муур жижигхэн." },
+            { cat: "Animals", emoji: "🦁", en: "Lion", phonetic: "[лайон]", mn: "Арслан", exEn: "A lion is strong.", exMn: "Арслан хүчтэй." },
+            { cat: "Animals", emoji: "🐰", en: "Rabbit", phonetic: "[рэббит]", mn: "Туулай", exEn: "I see a white rabbit.", exMn: "Би цагаан туулай харж байна." },
+            // Colors
+            { cat: "Colors", emoji: "🔴", en: "Red", phonetic: "[рэд]", mn: "Улаан", exEn: "I like red apples.", exMn: "Би улаан алиманд дуртай." },
+            { cat: "Colors", emoji: "🔵", en: "Blue", phonetic: "[блүү]", mn: "Цэнхэр", exEn: "The sky is blue.", exMn: "Тэнгэр цэнхэр өнгөтэй." },
+            { cat: "Colors", emoji: "🟡", en: "Yellow", phonetic: "[йеллоу]", mn: "Шар", exEn: "It is a yellow banana.", exMn: "Энэ бол шар гадил." },
+            { cat: "Colors", emoji: "🟢", en: "Green", phonetic: "[грийн]", mn: "Ногоон", exEn: "Green trees are nice.", exMn: "Ногоон моднууд гоё." },
+            // Fruits
+            { cat: "Fruits", emoji: "🍎", en: "Apple", phonetic: "[эйпл]", mn: "Алим", exEn: "I eat a sweet apple.", exMn: "Би амттай алим идэж байна." },
+            { cat: "Fruits", emoji: "🍌", en: "Banana", phonetic: "[банана]", mn: "Гадил", exEn: "Monkeys love bananas.", exMn: "Сармагчин гадилд дуртай." },
+            { cat: "Fruits", emoji: "🍊", en: "Orange", phonetic: "[оринж]", mn: "Жүрж", exEn: "An orange is round.", exMn: "Жүрж бөөрөнхий." },
+            { cat: "Fruits", emoji: "🍇", en: "Grapes", phonetic: "[грэйпс]", mn: "Усан үзэм", exEn: "Purple grapes are yummy.", exMn: "Нил ягаан усан үзэм амттай." },
+            // Numbers 1-10
+            { cat: "Numbers", emoji: "1️⃣", en: "One", phonetic: "[уан]", mn: "Нэг (1)", exEn: "One sun in the sky.", exMn: "Тэнгэрт нэг нар бий." },
+            { cat: "Numbers", emoji: "3️⃣", en: "Three", phonetic: "[трий]", mn: "Гурав (3)", exEn: "I have three books.", exMn: "Надад гурван ном бий." },
+            { cat: "Numbers", emoji: "7️⃣", en: "Seven", phonetic: "[сэвэн]", mn: "Долоо (7)", exEn: "Seven days in a week.", exMn: "Долоо хоногт долоон өдөр бий." },
+            { cat: "Numbers", emoji: "🔟", en: "Ten", phonetic: "[тэн]", mn: "Арав (10)", exEn: "I can count to ten!", exMn: "Би арав хүртэл тоолж чадна!" }
+        ];
+
+        const enStages = [
+            {
+                title: "Stage 1: Vocabulary",
+                questions: [
+                    {
+                        type: "choice",
+                        tag: "Fruits (Жимс)",
+                        emoji: "🍎",
+                        question: "«Алим» гэдэг үгийг англиар юу гэдэг вэ?",
+                        speakText: "Apple",
+                        options: ["Banana", "Apple", "Orange", "Grapes"],
+                        correct: 1,
+                        explanation: "«Apple» [эйпл] гэдэг нь монголоор «Алим» гэсэн үг юм."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Colors (Өнгө)",
+                        emoji: "🔵",
+                        question: "«Blue» гэдэг нь ямар өнгө вэ?",
+                        speakText: "Blue",
+                        options: ["Улаан (Red)", "Шар (Yellow)", "Цэнхэр (Blue)", "Ногоон (Green)"],
+                        correct: 2,
+                        explanation: "«Blue» [блүү] гэдэг нь «Цэнхэр» өнгө юм."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Animals (Амьтад)",
+                        emoji: "🐰",
+                        question: "«Туулай» гэдэг үгийг англиар юу гэдэг вэ?",
+                        speakText: "Rabbit",
+                        options: ["Rabbit", "Lion", "Cat", "Dog"],
+                        correct: 0,
+                        explanation: "«Rabbit» [рэббит] гэдэг нь «Туулай» гэсэн үг юм."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Numbers (Тоо 1-10)",
+                        emoji: "7️⃣",
+                        question: "«Долоо (7)» гэдэг тоог англиар юу гэдэг вэ?",
+                        speakText: "Seven",
+                        options: ["Three", "Seven", "One", "Ten"],
+                        correct: 1,
+                        explanation: "«Seven» [сэвэн] гэдэг нь «Долоо (7)» гэсэн тоо юм."
+                    }
+                ]
+            },
+            {
+                title: "Stage 2: Spelling & Grammar",
+                questions: [
+                    {
+                        type: "choice",
+                        tag: "Spelling (Орхигдсон үсэг)",
+                        emoji: "🍎",
+                        question: "Орхигдсон үсгийг нөхөөрэй: A _ P L E (Алим)",
+                        speakText: "Apple",
+                        options: ["B", "P", "T", "M"],
+                        correct: 1,
+                        explanation: "Алим гэдэг үгийг A-P-P-L-E буюу хоёр «P» үсэгтэй бичнэ."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Article (a / an)",
+                        emoji: "🐘",
+                        question: "Зөв үгийг сонгоорой: «It is ___ elephant.» (Энэ бол заан)",
+                        speakText: "It is an elephant",
+                        options: ["a", "an", "am", "are"],
+                        correct: 1,
+                        explanation: "«Elephant» нь эгшиг (E) үсгээр эхэлсэн тул өмнө нь «an» авна: an elephant."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Verb to be (am / is / are)",
+                        emoji: "🙋‍♂️",
+                        question: "Зөв үйл үгийг нөхөөрэй: «I ___ a student.» (Би сурагч)",
+                        speakText: "I am a student",
+                        options: ["is", "are", "am", "an"],
+                        correct: 2,
+                        explanation: "«I» (Би) гэдэг үгийн дараа үргэлж «am» орно: I am."
+                    },
+                    {
+                        type: "choice",
+                        tag: "Spelling (Орхигдсон үсэг)",
+                        emoji: "🐶",
+                        question: "Орхигдсон үсгийг олоорой: D _ G (Нохой)",
+                        speakText: "Dog",
+                        options: ["A", "E", "O", "U"],
+                        correct: 2,
+                        explanation: "Нохой гэдгийг D-O-G (Dog) гэж зөв бичнэ."
+                    }
+                ]
+            },
+            {
+                title: "Stage 3: Sentence Builder",
+                questions: [
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "🍎",
+                        question: "Монгол өгүүлбэрийг англиар эвлүүлээрэй:",
+                        hint: "Монгол утга: Би улаан алиманд дуртай.",
+                        words: ["apples.", "I", "red", "like"],
+                        correctSentence: "I like red apples.",
+                        explanation: "Зөв өгүүлбэр: «I like red apples.» (Би улаан алиманд дуртай.)"
+                    },
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "🐶",
+                        question: "Үгсийг зөв дараалалд оруулаарай:",
+                        hint: "Монгол утга: Энэ бол том нохой.",
+                        words: ["dog.", "is", "It", "big", "a"],
+                        correctSentence: "It is a big dog.",
+                        explanation: "Зөв өгүүлбэр: «It is a big dog.» (Энэ бол том нохой.)"
+                    },
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "👭",
+                        question: "Холилдсон үгсээс өгүүлбэр бүтээгээрэй:",
+                        hint: "Монгол утга: Тэр бол миний найз.",
+                        words: ["friend.", "is", "She", "my"],
+                        correctSentence: "She is my friend.",
+                        explanation: "Зөв өгүүлбэр: «She is my friend.» (Тэр бол миний найз.)"
+                    },
+                    {
+                        type: "sentence",
+                        tag: "Өгүүлбэр бүтээх",
+                        emoji: "🔵",
+                        question: "Сүүлийн даалгавар! Өгүүлбэрээ эвлүүлээрэй:",
+                        hint: "Монгол утга: Тэнгэр цэнхэр өнгөтэй.",
+                        words: ["blue.", "sky", "is", "The"],
+                        correctSentence: "The sky is blue.",
+                        explanation: "Зөв өгүүлбэр: «The sky is blue.» (Тэнгэр цэнхэр өнгөтэй.)"
+                    }
+                ]
+            }
+        ];
+
+        let enFilteredCards = [...enFlashcards];
+        let enCardIdx = 0;
+        let enIsFlipped = false;
+
+        let enStageIdx = 0;
+        let enQIdx = 0;
+        let enAnswered = false;
+        let enSelectedWords = [];
+
+        function openEnglishGame() {
+            playClickSound();
+            activeSubject = 'english';
+            sessionStars = 0;
+            sessionScore = 0;
+            switchView('view-english');
+            enSwitchMode('study');
+        }
+
+        function enSwitchMode(mode) {
+            playClickSound();
+            const studyBtn = document.getElementById('en-mode-study');
+            const playBtn = document.getElementById('en-mode-play');
+            const studyArea = document.getElementById('en-study-area');
+            const playArea = document.getElementById('en-play-area');
+
+            if (mode === 'study') {
+                studyBtn.className = "bg-indigo-600 text-white font-black text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer shadow-sm";
+                playBtn.className = "bg-white text-indigo-900 font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer hover:bg-indigo-200";
+                studyArea.classList.remove('hidden');
+                playArea.classList.add('hidden');
+                enRenderCard();
+            } else {
+                playBtn.className = "bg-indigo-600 text-white font-black text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer shadow-sm";
+                studyBtn.className = "bg-white text-indigo-900 font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl cursor-pointer hover:bg-indigo-200";
+                playArea.classList.remove('hidden');
+                studyArea.classList.add('hidden');
+                enStartStage(0);
+            }
+        }
+
+        // Flashcard функцүүд
+        function enFilterCards(cat, btnEl) {
+            playClickSound();
+            document.querySelectorAll('.en-cat-btn').forEach(b => {
+                b.className = "en-cat-btn bg-white text-slate-700 font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border border-slate-200 cursor-pointer";
+            });
+            if (btnEl) {
+                btnEl.className = "en-cat-btn bg-indigo-600 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer";
+            }
+            enFilteredCards = cat === 'all' ? [...enFlashcards] : enFlashcards.filter(c => c.cat === cat);
+            enCardIdx = 0;
+            enRenderCard();
+        }
+
+        function enRenderCard() {
+            enIsFlipped = false;
+            document.getElementById('en-flashcard-inner').classList.remove('flipped');
+            const c = enFilteredCards[enCardIdx];
+
+            document.getElementById('en-header-info').textContent = `Карт ${enCardIdx + 1} / ${enFilteredCards.length}`;
+            document.getElementById('fc-cat').textContent = c.cat;
+            document.getElementById('fc-emoji').textContent = c.emoji;
+            document.getElementById('fc-en').textContent = c.en;
+            document.getElementById('fc-phonetic').textContent = c.phonetic;
+            document.getElementById('fc-mn').textContent = c.mn;
+            document.getElementById('fc-ex-en').textContent = `"${c.exEn}"`;
+            document.getElementById('fc-ex-mn').textContent = `(${c.exMn})`;
+        }
+
+        function enFlipCard() {
+            playClickSound();
+            enIsFlipped = !enIsFlipped;
+            const inner = document.getElementById('en-flashcard-inner');
+            const c = enFilteredCards[enCardIdx];
+            if (enIsFlipped) {
+                inner.classList.add('flipped');
+                speakEnglish(c.exEn);
+            } else {
+                inner.classList.remove('flipped');
+                speakEnglish(c.en);
+            }
+        }
+
+        function enSpeakCard() {
+            const c = enFilteredCards[enCardIdx];
+            speakEnglish(enIsFlipped ? c.exEn : c.en);
+        }
+
+        function enNextCard() {
+            playClickSound();
+            enCardIdx = (enCardIdx + 1) % enFilteredCards.length;
+            enRenderCard();
+            speakEnglish(enFilteredCards[enCardIdx].en);
+        }
+
+        function enPrevCard() {
+            playClickSound();
+            enCardIdx = (enCardIdx - 1 + enFilteredCards.length) % enFilteredCards.length;
+            enRenderCard();
+            speakEnglish(enFilteredCards[enCardIdx].en);
+        }
+
+        // Англи хэл тоглох горим
+        function enStartStage(idx) {
+            playClickSound();
+            enStageIdx = idx;
+            enQIdx = 0;
+
+            document.querySelectorAll('.en-stage-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = "en-stage-tab bg-pink-500 text-white font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer shadow-sm";
+                } else {
+                    btn.className = "en-stage-tab bg-white text-indigo-900 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer hover:bg-indigo-100";
+                }
+            });
+
+            enLoadQuestion();
+        }
+
+        function enLoadQuestion() {
+            enAnswered = false;
+            const stage = enStages[enStageIdx];
+            const q = stage.questions[enQIdx];
+
+            document.getElementById('en-header-info').textContent = `Асуулт ${enQIdx + 1} / ${stage.questions.length}`;
+            document.getElementById('en-progress-bar').style.width = `${((enQIdx + 1) / stage.questions.length) * 100}%`;
+
+            document.getElementById('en-q-tag').textContent = q.tag;
+            document.getElementById('en-q-emoji').textContent = q.emoji;
+            document.getElementById('en-q-text').textContent = q.question;
+
+            const hintEl = document.getElementById('en-q-hint');
+            if (q.hint) {
+                hintEl.textContent = q.hint;
+                hintEl.classList.remove('hidden');
+            } else {
+                hintEl.classList.add('hidden');
+            }
+
+            document.getElementById('en-feedback-box').classList.add('hidden');
+            document.getElementById('en-question-card').classList.remove('animate-shake', 'animate-pop');
+
+            const optBox = document.getElementById('en-options-box');
+            const sentBox = document.getElementById('en-sentence-box');
+
+            if (q.type === 'choice') {
+                optBox.classList.remove('hidden');
+                sentBox.classList.add('hidden');
+                optBox.innerHTML = '';
+
+                const letters = ['A', 'B', 'C', 'D'];
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "game-btn bg-white hover:bg-indigo-50 border-3 border-slate-200 hover:border-indigo-400 p-4 rounded-2xl flex items-center gap-3.5 text-left cursor-pointer";
+                    btn.innerHTML = `
+                        <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-100 text-indigo-800 font-black text-base sm:text-lg flex items-center justify-center shrink-0">${letters[i]}</span>
+                        <span class="font-extrabold text-slate-800 text-lg sm:text-xl">${opt}</span>
+                    `;
+                    btn.onclick = () => enHandleChoice(i, btn);
+                    optBox.appendChild(btn);
+                });
+            } else {
+                optBox.classList.add('hidden');
+                sentBox.classList.remove('hidden');
+                enInitSentence(q.words);
+            }
+        }
+
+        function enSpeakQuestion() {
+            const q = enStages[enStageIdx].questions[enQIdx];
+            speakEnglish(q.speakText || q.correctSentence);
+        }
+
+        function enHandleChoice(selectedIdx, btn) {
+            if (enAnswered) return;
+            enAnswered = true;
+
+            const q = enStages[enStageIdx].questions[enQIdx];
+            const buttons = document.getElementById('en-options-box').querySelectorAll('button');
+            buttons.forEach((b, i) => {
+                b.disabled = true;
+                if (i === q.correct) {
+                    b.classList.remove('bg-white', 'border-slate-200');
+                    b.classList.add('bg-emerald-100', 'border-emerald-500');
+                }
+            });
+
+            if (q.speakText) speakEnglish(q.speakText);
+
+            if (selectedIdx === q.correct) {
+                sessionStars += 1;
+                sessionScore += 10;
+                progressState.enStars += 1;
+                progressState.enScore += 10;
+                saveProgress();
+                playCorrectSound();
+                triggerConfetti(45);
+                document.getElementById('en-question-card').classList.add('animate-pop');
+                enShowFeedback(true, "Awesome! Зөв байна! 🌟", q.explanation);
+            } else {
+                btn.classList.remove('bg-white', 'border-slate-200');
+                btn.classList.add('bg-rose-100', 'border-rose-500');
+                playWrongSound();
+                document.getElementById('en-question-card').classList.add('animate-shake');
+                enShowFeedback(false, "Анхаараарай, дүрмээ харцгаая! 💡", q.explanation);
+            }
+        }
+
+        function enInitSentence(words) {
+            enSelectedWords = [];
+            const bank = document.getElementById('en-word-bank');
+            bank.innerHTML = '';
+            const selBox = document.getElementById('en-selected-words');
+            selBox.classList.remove('bg-emerald-50', 'border-emerald-400', 'bg-rose-50', 'border-rose-400');
+
+            const shuffled = words.map((w, i) => ({ word: w, id: i })).sort(() => Math.random() - 0.5);
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `en-bank-${item.id}`;
+                btn.textContent = item.word;
+                btn.className = "game-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-950 font-black text-lg sm:text-xl px-4 py-2.5 rounded-2xl cursor-pointer";
+                btn.onclick = () => {
+                    if (enAnswered) return;
+                    speakEnglish(item.word.replace('.', ''));
+                    enSelectedWords.push(item);
+                    btn.classList.add('opacity-30', 'pointer-events-none');
+                    enRenderSelected();
+                };
+                bank.appendChild(btn);
+            });
+            enRenderSelected();
+        }
+
+        function enRenderSelected() {
+            const box = document.getElementById('en-selected-words');
+            if (enSelectedWords.length === 0) {
+                box.innerHTML = `<span class="text-indigo-400 font-bold text-sm sm:text-base">Доорх англи үгс дээр дарж өгүүлбэр бүтээгээрэй...</span>`;
+                return;
+            }
+            box.innerHTML = '';
+            enSelectedWords.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = item.word;
+                btn.className = "game-btn bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg sm:text-xl px-4 py-2.5 rounded-2xl cursor-pointer animate-pop";
+                btn.onclick = () => {
+                    if (enAnswered) return;
+                    playClickSound();
+                    const removed = enSelectedWords.splice(idx, 1)[0];
+                    document.getElementById(`en-bank-${removed.id}`).classList.remove('opacity-30', 'pointer-events-none');
+                    enRenderSelected();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function enClearSentence() {
+            if (enAnswered) return;
+            playClickSound();
+            enInitSentence(enStages[enStageIdx].questions[enQIdx].words);
+        }
+
+        function enCheckSentence() {
+            if (enAnswered) return;
+            const q = enStages[enStageIdx].questions[enQIdx];
+            const box = document.getElementById('en-selected-words');
+
+            if (enSelectedWords.length < q.words.length) {
+                box.classList.add('animate-shake', 'border-rose-400');
+                playWrongSound();
+                setTimeout(() => box.classList.remove('animate-shake', 'border-rose-400'), 450);
+                return;
+            }
+
+            enAnswered = true;
+            const formed = enSelectedWords.map(w => w.word).join(' ');
+            speakEnglish(q.correctSentence);
+
+            if (formed === q.correctSentence) {
+                sessionStars += 2;
+                sessionScore += 15;
+                progressState.enStars += 2;
+                progressState.enScore += 15;
+                saveProgress();
+                playCorrectSound();
+                triggerConfetti(60);
+                box.classList.add('bg-emerald-50', 'border-emerald-400');
+                enShowFeedback(true, "Fantastic! Өгүүлбэрээ яг зөв бүтээлээ! 🌟", q.explanation);
+            } else {
+                playWrongSound();
+                box.classList.add('bg-rose-50', 'border-rose-400', 'animate-shake');
+                enShowFeedback(false, "Үгсийн дараалал буруу байна. Зөв хариултыг харцгаая! 💡", q.explanation);
+            }
+        }
+
+        function enShowFeedback(isOk, title, exp) {
+            const box = document.getElementById('en-feedback-box');
+            box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-400', 'text-rose-900');
+            if (isOk) {
+                box.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
+                document.getElementById('en-fb-icon').textContent = "🎉";
+            } else {
+                box.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
+                document.getElementById('en-fb-icon').textContent = "🦉";
+            }
+            document.getElementById('en-fb-title').textContent = title;
+            document.getElementById('en-fb-exp').textContent = exp;
+        }
+
+        function enNextQuestion() {
+            playClickSound();
+            const stage = enStages[enStageIdx];
+            if (enQIdx + 1 < stage.questions.length) {
+                enQIdx++;
+                enLoadQuestion();
+            } else {
+                showCertificate('english', enStageIdx < enStages.length - 1);
+            }
+        }
+
+        // ==========================================
+        // 7. БАТЛАМЖ ДЭЛГЭЦ БА ПЛАТФОРМ ХОЛБОЛТ
+        // ==========================================
+        function showCertificate(subject, hasNextStage) {
+            switchView('view-certificate');
+            playVictorySound();
+            triggerConfetti(100);
+
+            document.getElementById('cert-stars').textContent = sessionStars;
+            document.getElementById('cert-score').textContent = sessionScore;
+
+            const nextBtn = document.getElementById('cert-next-stage-btn');
+            if (hasNextStage) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+
+            if (subject === 'mongolian') {
+                document.getElementById('cert-title').textContent = `${mnStages[mnStageIdx].title} дууслаа!`;
+                document.getElementById('cert-subtitle').textContent = "Монгол хэлний хичээлдээ онц сайн оролцлоо!";
+                document.getElementById('cert-badge').textContent = "Цол: Эх хэлний Алтан одтой сурагч 🇲🇳";
+                notifyParentPlatform('mongolian', sessionScore, 50);
+            } else {
+                speakEnglish("Congratulations! Great job!");
+                document.getElementById('cert-title').textContent = `${enStages[enStageIdx].title} completed!`;
+                document.getElementById('cert-subtitle').textContent = "Англи хэлний даалгавраа амжилттай биелүүллээ!";
+                document.getElementById('cert-badge').textContent = "Цол: English Super Star 🇬🇧";
+                notifyParentPlatform('english', sessionScore, 50);
+            }
+        }
+
+        function continueNextStage() {
+            playClickSound();
+            if (activeSubject === 'mongolian') {
+                switchView('view-mongolian');
+                mnStartStage(mnStageIdx + 1);
+            } else if (activeSubject === 'english') {
+                switchView('view-english');
+                enStartStage(enStageIdx + 1);
+            }
+        }
+
+        function replayCurrentSubject() {
+            playClickSound();
+            sessionStars = 0;
+            sessionScore = 0;
+            if (activeSubject === 'mongolian') {
+                switchView('view-mongolian');
+                mnStartStage(mnStageIdx);
+            } else if (activeSubject === 'english') {
+                switchView('view-english');
+                enStartStage(enStageIdx);
+            }
+        }
+
+        // Эхлүүлэх үед хадгалсан оноог ачаалах
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProgress();
+        });
+    </script>
+</body>
+</html>
