@@ -2885,7 +2885,7 @@ function doGet(e) {
 </div>
 
 <script>
-  // API түлхүүрийг кодонд ил бичихгүйгээр хөтөч дээр аюулгүй хадгална
+  <script>
   function getSavedApiKey() {
     return localStorage.getItem('bu_gemini_api_key') || '';
   }
@@ -2901,7 +2901,7 @@ function doGet(e) {
 
   function toggleAiPanel() {
     const panel = document.getElementById('aiMentorPanel');
-    panel.classList.toggle('hidden');
+    if (panel) panel.classList.toggle('hidden');
   }
 
   async function askAiMentor() {
@@ -2958,16 +2958,12 @@ function doGet(e) {
       }
     } catch (err) {
       resBox.textContent = '⚠️ Интернэт эсвэл серверийн холболтын алдаа гарлаа.';
-    }
-      resBox.textContent = '⚠️ Интернэт эсвэл серверийн холболтын алдаа гарлаа.';
     } finally {
       btn.disabled = false;
       btn.textContent = '🚀 AI Багшаар шалгуулах';
     }
   }
-</script>
-</body>
-    <script>
+
   function updateGameButtonsByClass() {
     const classInput = document.getElementById('loginStudentClass');
     const headerSub = document.getElementById('headerUserSubtitle');
@@ -2987,13 +2983,12 @@ function doGet(e) {
       btn3.style.display = 'none';
       btn8.style.display = 'none';
     } else {
-      // Багш эсвэл анги тодорхойгүй үед бүгдийг харуулна
       btn3.style.display = 'inline-flex';
       btn8.style.display = 'inline-flex';
     }
   }
 
-  // Нэвтрэх үед болон хуудас ачаалахад шалгана
   setInterval(updateGameButtonsByClass, 500);
 </script>
+</body>
 </html>
