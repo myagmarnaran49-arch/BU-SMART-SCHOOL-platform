@@ -3033,8 +3033,8 @@ function doGet(e) {
     }
   });
 </script>
-    <!-- ===================================================================== -->
-<!-- САРЫН ЭЦСИЙН АНГИ БҮРИЙН АХИЦ, АНАЛИЗ & AI ДҮГНЭЛТИЙН МОДАЛ             -->
+<!-- ===================================================================== -->
+<!-- САРЫН ЭЦСИЙН АНГИ БОЛОН СУРАГЧ БҮРИЙН АХИЦ, АНАЛИЗ & AI ДҮГНЭЛТ       -->
 <!-- ===================================================================== -->
 <div id="monthlyAnalysisModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
@@ -3042,18 +3042,18 @@ function doGet(e) {
             <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-bold">📊</span>
                 <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Сарын Эцсийн Ангийн Ахиц & AI Анализ</h2>
-                    <p class="text-xs text-slate-500">Сурагчдын уншлагын хурд, ойлголтын өсөлт ба багшид зориулсан зөвлөмж</p>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Сарын Эцсийн Ахиц & AI Анализ (Анги / Сурагч бүрээр)</h2>
+                    <p class="text-xs text-slate-500">Анги бүхэлд нь эсвэл сурагч тус бүрийн хувийн ахиц, сайжруулах зөвлөмж</p>
                 </div>
             </div>
             <button type="button" onclick="toggleMonthlyAnalysisModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">✕</button>
         </div>
 
         <!-- Сонголт хийх хэсэг -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
             <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">1. Анги / Шатлал сонгох:</label>
-                <select id="analysisClassSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">1. Анги / Шатлал:</label>
+                <select id="analysisClassSelect" onchange="populateAnalysisStudents()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="all">Бүх анги (Нийт)</option>
                     <option value="3">3-р анги (Бага анги)</option>
                     <option value="8">8-р анги (Дунд анги)</option>
@@ -3061,12 +3061,18 @@ function doGet(e) {
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">2. Тайлант сар:</label>
-                <input type="month" id="analysisMonthInput" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">2. Сурагч сонгох:</label>
+                <select id="analysisStudentSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="all">👥 Анги бүхэлд нь</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">3. Тайлант сар:</label>
+                <input type="month" id="analysisMonthInput" onchange="populateAnalysisStudents()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="flex items-end">
-                <button type="button" id="runMonthlyAnalysisBtn" onclick="runMonthlyClassAnalysis()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-md transition">
-                    ✨ Анализ & Дүгнэлт гаргах
+                <button type="button" id="runMonthlyAnalysisBtn" onclick="runMonthlyClassAnalysis()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-md transition">
+                    ✨ Анализ гаргах
                 </button>
             </div>
         </div>
@@ -3074,7 +3080,7 @@ function doGet(e) {
         <!-- Тоон үзүүлэлтийн хураангуй карт -->
         <div id="analysisStatsGrid" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
-                <div class="text-[11px] font-bold text-indigo-600">Нийт уншлага</div>
+                <div id="statBox1Label" class="text-[11px] font-bold text-indigo-600">Нийт уншлага</div>
                 <div id="statTotalReads" class="text-lg font-black text-slate-900 mt-0.5">0</div>
                 <div id="statStudentCount" class="text-[11px] text-slate-500">0 сурагч</div>
             </div>
@@ -3089,17 +3095,23 @@ function doGet(e) {
                 <div id="statWpmProgress" class="text-[11px] font-bold text-amber-600">Өсөлт: +0 үг/мин</div>
             </div>
             <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100">
-                <div class="text-[11px] font-bold text-rose-700">Анхаарах сурагч</div>
+                <div id="statBox4Label" class="text-[11px] font-bold text-rose-700">Анхаарах сурагч</div>
                 <div id="statNeedHelpCount" class="text-lg font-black text-slate-900 mt-0.5">0</div>
-                <div class="text-[11px] text-slate-500">< 70% гүйцэтгэлтэй</div>
+                <div id="statBox4Sub" class="text-[11px] text-slate-500">< 70% гүйцэтгэлтэй</div>
             </div>
+        </div>
+
+        <!-- Сурагчийн уншсан эхүүдийн явцын хүснэгт (Зөвхөн 1 сурагч сонгосон үед харагдана) -->
+        <div id="studentProgressTimeline" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+            <div class="text-xs font-extrabold text-slate-800">📈 Уншсан эхүүдийн дараалал ба ахицын түүх:</div>
+            <div id="studentTimelineList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
         </div>
 
         <!-- AI Дүгнэлт гарах хэсэг -->
         <div id="monthlyAiReportBox" class="hidden p-5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-200">
-            <span class="text-[11px] text-slate-400">Санамж: Тухайн сарын өгөгдөл байхгүй бол тухайн ангийн нийт түүхэн дүнгээр анализ хийнэ.</span>
+            <span class="text-[11px] text-slate-400">Зөвлөмж: Сурагч тус бүрээр сонгож дүгнэлтийг хуулаад эцэг эхэд илгээх боломжтой.</span>
             <button type="button" onclick="copyMonthlyReport()" id="copyReportBtn" class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition">
                 📋 Дүгнэлт хуулах
             </button>
@@ -3108,7 +3120,6 @@ function doGet(e) {
 </div>
 
 <script>
-  // Багшийн самбар дээр "Сарын эцсийн AI Анализ" товчийг автоматаар байрлуулна
   function injectMonthlyAnalysisButton() {
     if (document.getElementById('btnOpenMonthlyAnalysis')) return;
     const csvBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('CSV'));
@@ -3124,6 +3135,45 @@ function doGet(e) {
   }
   setInterval(injectMonthlyAnalysisButton, 800);
 
+  function populateAnalysisStudents() {
+    const gradeFilter = document.getElementById('analysisClassSelect').value;
+    const studentSelect = document.getElementById('analysisStudentSelect');
+    if (!studentSelect) return;
+
+    const prevValue = studentSelect.value;
+    const allRecs = (typeof getRecords === 'function') ? getRecords() : [];
+
+    const filtered = allRecs.filter(r => {
+      if (gradeFilter === 'all') return true;
+      const m = String(r.className || '').match(/\d+/);
+      return m && m[0] === gradeFilter;
+    });
+
+    const studentMap = new Map();
+    filtered.forEach(r => {
+      const sName = String(r.student || '').trim();
+      const cName = String(r.className || '').trim();
+      if (!sName) return;
+      const key = `${sName}|||${cName}`;
+      studentMap.set(key, (studentMap.get(key) || 0) + 1);
+    });
+
+    studentSelect.innerHTML = '<option value="all">👥 Анги бүхэлд нь</option>';
+    Array.from(studentMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'mn'))
+      .forEach(([key, count]) => {
+        const [sName, cName] = key.split('|||');
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = `👤 ${sName} (${cName}) — ${count} эх`;
+        studentSelect.appendChild(opt);
+      });
+
+    if (Array.from(studentSelect.options).some(o => o.value === prevValue)) {
+      studentSelect.value = prevValue;
+    }
+  }
+
   function toggleMonthlyAnalysisModal() {
     const modal = document.getElementById('monthlyAnalysisModal');
     if (!modal) return;
@@ -3133,21 +3183,25 @@ function doGet(e) {
       const now = new Date();
       monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     }
+    populateAnalysisStudents();
   }
 
   function copyMonthlyReport() {
     const text = document.getElementById('monthlyAiReportBox')?.innerText || '';
     if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
-      alert('Сарын эцсийн дүгнэлт амжилттай хуулагдлаа! Word эсвэл тайлан руугаа шууд Paste (Ctrl+V) хийж болно.');
+      alert('Сарын эцсийн дүгнэлт амжилттай хуулагдлаа! Word, чат эсвэл тайлан руугаа шууд Paste (Ctrl+V) хийж болно.');
     });
   }
 
   async function runMonthlyClassAnalysis() {
     const gradeFilter = document.getElementById('analysisClassSelect').value;
+    const selectedStudentKey = document.getElementById('analysisStudentSelect').value;
     const selectedMonth = document.getElementById('analysisMonthInput').value;
     const reportBox = document.getElementById('monthlyAiReportBox');
     const statsGrid = document.getElementById('analysisStatsGrid');
+    const timelineBox = document.getElementById('studentProgressTimeline');
+    const timelineList = document.getElementById('studentTimelineList');
     const copyBtn = document.getElementById('copyReportBtn');
     const btn = document.getElementById('runMonthlyAnalysisBtn');
 
@@ -3157,14 +3211,27 @@ function doGet(e) {
       return;
     }
 
-    // 1. Ангиар шүүх
+    const isSingleStudent = selectedStudentKey !== 'all';
+    let targetStudentName = '';
+    let targetStudentClass = '';
+
+    // 1. Анги эсвэл тухайн сурагчаар шүүх
     let filtered = allRecs.filter(r => {
+      const sName = String(r.student || '').trim();
+      const cName = String(r.className || '').trim();
+      if (isSingleStudent) {
+        return `${sName}|||${cName}` === selectedStudentKey;
+      }
       if (gradeFilter === 'all') return true;
-      const m = String(r.className || '').match(/\d+/);
+      const m = cName.match(/\d+/);
       return m && m[0] === gradeFilter;
     });
 
-    // 2. Сараар шүүх (Хэрэв тухайн сард бичлэг байвал түүнийг авна, байхгүй бол ангийн нийт өгөгдлийг ашиглана)
+    if (isSingleStudent) {
+      [targetStudentName, targetStudentClass] = selectedStudentKey.split('|||');
+    }
+
+    // 2. Сараар шүүх
     let periodLabel = selectedMonth || 'Нийт хугацаа';
     if (selectedMonth) {
       const monthRecs = filtered.filter(r => String(r.date || r.timestamp || '').startsWith(selectedMonth));
@@ -3176,60 +3243,140 @@ function doGet(e) {
     }
 
     if (filtered.length === 0) {
-      alert('Сонгосон ангид одоогоор бүртгэгдсэн дүн алга байна.');
+      alert('Сонгосон нөхцөлд тохирох дүнгийн бүртгэл олдсонгүй.');
       return;
     }
 
-    // Огноогоор эрэмбэлж сарын эхэн ба эцсийн ахицыг тооцох
+    // Огноо болон дарааллаар эрэмбэлэх
     filtered.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-    const uniqueStudents = new Set(filtered.map(r => String(r.student).trim()));
     const avgPct = Math.round(filtered.reduce((s, r) => s + Number(r.percent || 0), 0) / filtered.length);
     const avgWpm = Math.round(filtered.reduce((s, r) => s + Number(r.wpm || 0), 0) / filtered.length);
 
-    const half = Math.max(1, Math.floor(filtered.length / 2));
-    const firstHalf = filtered.slice(0, half);
-    const secondHalf = filtered.slice(-half);
+    // Эхний гүйцэтгэл ба сүүлийн гүйцэтгэлийн харьцуулалт
+    let firstPct, lastPct, firstWpm, lastWpm;
+    if (isSingleStudent && filtered.length >= 2) {
+      firstPct = Number(filtered[0].percent || 0);
+      lastPct = Number(filtered[filtered.length - 1].percent || 0);
+      firstWpm = Number(filtered[0].wpm || 0);
+      lastWpm = Number(filtered[filtered.length - 1].wpm || 0);
+    } else {
+      const half = Math.max(1, Math.floor(filtered.length / 2));
+      const firstHalf = filtered.slice(0, half);
+      const secondHalf = filtered.slice(-half);
+      firstPct = Math.round(firstHalf.reduce((s, r) => s + Number(r.percent || 0), 0) / firstHalf.length);
+      lastPct = Math.round(secondHalf.reduce((s, r) => s + Number(r.percent || 0), 0) / secondHalf.length);
+      firstWpm = Math.round(firstHalf.reduce((s, r) => s + Number(r.wpm || 0), 0) / firstHalf.length);
+      lastWpm = Math.round(secondHalf.reduce((s, r) => s + Number(r.wpm || 0), 0) / secondHalf.length);
+    }
 
-    const firstPct = Math.round(firstHalf.reduce((s, r) => s + Number(r.percent || 0), 0) / firstHalf.length);
-    const lastPct = Math.round(secondHalf.reduce((s, r) => s + Number(r.percent || 0), 0) / secondHalf.length);
     const pctDiff = lastPct - firstPct;
-
-    const firstWpm = Math.round(firstHalf.reduce((s, r) => s + Number(r.wpm || 0), 0) / firstHalf.length);
-    const lastWpm = Math.round(secondHalf.reduce((s, r) => s + Number(r.wpm || 0), 0) / secondHalf.length);
     const wpmDiff = lastWpm - firstWpm;
 
-    // Сурагч тус бүрийн дундаж
-    const studentMap = {};
-    filtered.forEach(r => {
-      const name = `${String(r.student).trim()} (${String(r.className).trim()})`;
-      if (!studentMap[name]) studentMap[name] = { count: 0, pctSum: 0, wpmSum: 0 };
-      studentMap[name].count++;
-      studentMap[name].pctSum += Number(r.percent || 0);
-      studentMap[name].wpmSum += Number(r.wpm || 0);
-    });
-
-    const studentSummaries = Object.entries(studentMap).map(([name, st]) => ({
-      name,
-      count: st.count,
-      avgPct: Math.round(st.pctSum / st.count),
-      avgWpm: Math.round(st.wpmSum / st.count)
-    })).sort((a, b) => b.avgPct - a.avgPct);
-
-    const needHelp = studentSummaries.filter(s => s.avgPct < 70);
-    const topStudents = studentSummaries.slice(0, 3);
-
-    // Картуудыг шинэчлэх
     statsGrid.classList.remove('hidden');
     document.getElementById('statTotalReads').textContent = `${filtered.length} удаа`;
-    document.getElementById('statStudentCount').textContent = `${uniqueStudents.size} сурагч хамрагдсан`;
     document.getElementById('statAvgPct').textContent = `${avgPct}%`;
     document.getElementById('statPctProgress').textContent = `Ахиц: ${pctDiff >= 0 ? '+' : ''}${pctDiff}%`;
     document.getElementById('statAvgWpm').textContent = `${avgWpm} үг/мин`;
     document.getElementById('statWpmProgress').textContent = `Өсөлт: ${wpmDiff >= 0 ? '+' : ''}${wpmDiff} үг/мин`;
-    document.getElementById('statNeedHelpCount').textContent = `${needHelp.length} сурагч`;
 
-    // API түлхүүр шалгах
+    let promptText = '';
+
+    if (isSingleStudent) {
+      // СУРАГЧ ТУС БҮРИЙН КАРТ БОЛОН TIMELINE
+      const bestPct = Math.max(...filtered.map(r => Number(r.percent || 0)));
+      const bestWpm = Math.max(...filtered.map(r => Number(r.wpm || 0)));
+
+      document.getElementById('statStudentCount').textContent = `${targetStudentName} (${targetStudentClass})`;
+      document.getElementById('statBox4Label').textContent = 'Дээд амжилт';
+      document.getElementById('statNeedHelpCount').textContent = `${bestPct}%`;
+      document.getElementById('statBox4Sub').textContent = `Дээд хурд: ${bestWpm} үг/мин`;
+
+      timelineBox.classList.remove('hidden');
+      timelineList.innerHTML = '';
+      filtered.forEach((r, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200';
+        row.innerHTML = `
+          <div class="truncate pr-2">
+            <span class="font-extrabold text-indigo-600">#${idx + 1}</span>
+            <span class="font-bold text-slate-800">${escapeHTML(r.title || r.textTitle || 'Уншсан эх')}</span>
+            <span class="text-slate-400 text-[11px]">(${escapeHTML(r.date || '')})</span>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">${r.wpm || 0} үг/мин</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold">${r.percent || 0}%</span>
+          </div>
+        `;
+        timelineList.appendChild(row);
+      });
+
+      const historyText = filtered.map((r, i) =>
+        `${i + 1}. Огноо: ${r.date || 'тодорхойгүй'} | Эх: "${r.title || r.textTitle || 'Эх'}" | Хурд: ${r.wpm || 0} үг/мин | Ойлголт: ${r.percent || 0}%`
+      ).join('\n');
+
+      promptText = `Чи бол Монголын ЕБС-ийн туршлагатай, халамжтай багш болон сэтгэл зүйч зөвлөх. Доорх бодит уншлагын түүх дээр үндэслэн "${targetStudentClass}" ангийн сурагч "${targetStudentName}"-ийн "${periodLabel}" хугацааны хувийн ахиц дэвшлийн анализ, дүгнэлт болон цаашид хэрхэн сайжруулах зөвлөмжийг монгол хэлээр гаргана уу.
+
+СУРАГЧИЙН МЭДЭЭЛЭЛ:
+- Сурагчийн нэр, анги: ${targetStudentName} (${targetStudentClass})
+- Нийт уншсан эхийн тоо: ${filtered.length}
+- Дундаж ойлголтын хувь: ${avgPct}% (Эхний уншлага ${firstPct}% байснаас сүүлийн уншлага ${lastPct}% болж ${pctDiff >= 0 ? '+' : ''}${pctDiff}% өөрчлөгдсөн)
+- Дундаж унших хурд: ${avgWpm} үг/мин (Эхнийх ${firstWpm} үг/мин байснаас сүүлийнх ${lastWpm} үг/мин болж ${wpmDiff >= 0 ? '+' : ''}${wpmDiff} үг/мин өөрчлөгдсөн)
+- Дээд амжилт: Ойлголт ${bestPct}%, Хурд ${bestWpm} үг/мин
+
+УНШСАН ЭХҮҮДИЙН ДАРААЛАЛ:
+${historyText}
+
+ДҮГНЭЛТИЙН БҮТЭЦ (Эцэг эх болон сурагчид өөрт нь уншуулахад урам өгөхүйц, тодорхой бич):
+1. 🌟 ХУВИЙН АХИЦ БА ДАВУУ ТАЛ (Эхний уншлагаас сүүлийн уншлага хүртэл хурд ба ойлголт нь хэрхэн өөрчлөгдсөнийг тоон баримтаар магтаж дүгнэх)
+2. 🔍 АНХААРАХ ЗҮЙЛ БА САЙЖРУУЛАХ ТАЛ (Хурд болон утга ойлголтын тэнцвэр, ямар төрлийн эх дээр илүү анхаарах хэрэгтэйг зөөлөн тайлбарлах)
+3. 🎯 ЦААШИД САЙЖРУУЛАХ 3 АЛХАМ (Гэртээ болон хичээл дээр хийх тодорхой дасгал, зөвлөмж)`;
+
+    } else {
+      // АНГИ БҮХЭЛД НЬ
+      timelineBox.classList.add('hidden');
+      const uniqueStudents = new Set(filtered.map(r => String(r.student).trim()));
+      const studentMap = {};
+      filtered.forEach(r => {
+        const name = `${String(r.student).trim()} (${String(r.className).trim()})`;
+        if (!studentMap[name]) studentMap[name] = { count: 0, pctSum: 0, wpmSum: 0 };
+        studentMap[name].count++;
+        studentMap[name].pctSum += Number(r.percent || 0);
+        studentMap[name].wpmSum += Number(r.wpm || 0);
+      });
+
+      const studentSummaries = Object.entries(studentMap).map(([name, st]) => ({
+        name,
+        count: st.count,
+        avgPct: Math.round(st.pctSum / st.count),
+        avgWpm: Math.round(st.wpmSum / st.count)
+      })).sort((a, b) => b.avgPct - a.avgPct);
+
+      const needHelp = studentSummaries.filter(s => s.avgPct < 70);
+      const topStudents = studentSummaries.slice(0, 3);
+
+      document.getElementById('statStudentCount').textContent = `${uniqueStudents.size} сурагч хамрагдсан`;
+      document.getElementById('statBox4Label').textContent = 'Анхаарах сурагч';
+      document.getElementById('statNeedHelpCount').textContent = `${needHelp.length} сурагч`;
+      document.getElementById('statBox4Sub').textContent = '< 70% гүйцэтгэлтэй';
+
+      const gradeTitle = gradeFilter === 'all' ? 'Бүх анги' : `${gradeFilter}-р анги`;
+      promptText = `Чи бол Монголын ЕБС-ийн сургалтын менежер болон заах арга зүйч багш. Доорх бодит статистик өгөгдөл дээр үндэслэн "${gradeTitle}"-ийн "${periodLabel}" хугацааны сургалтын чанар, ахиц дэвшлийн дэлгэрэнгүй тайлан, дүгнэлтийг монгол хэлээр боловсруулна уу.
+
+ТООН МЭДЭЭЛЭЛ:
+- Хамрагдсан сурагчдын тоо: ${uniqueStudents.size}
+- Нийт уншсан эхийн тоо: ${filtered.length}
+- Ангийн дундаж ойлголтын хувь: ${avgPct}% (Эхэнд ${firstPct}% байснаас ${lastPct}% болж ${pctDiff >= 0 ? '+' : ''}${pctDiff}% өөрчлөгдсөн)
+- Ангийн дундаж унших хурд: ${avgWpm} үг/мин (Эхэнд ${firstWpm} үг/мин байснаас ${lastWpm} үг/мин болж ${wpmDiff >= 0 ? '+' : ''}${wpmDiff} үг/мин өөрчлөгдсөн)
+- Тэргүүлэгч сурагчид: ${topStudents.map(s => `${s.name} - ${s.avgPct}%, ${s.avgWpm} үг/мин`).join('; ')}
+- Нэмэлт дэмжлэг шаардлагатай сурагчид (<70%): ${needHelp.length > 0 ? needHelp.map(s => `${s.name} (${s.avgPct}%, ${s.avgWpm} үг/мин)`).join('; ') : 'Байхгүй'}
+
+ТАЙЛАНГИЙН БҮТЭЦ:
+1. 📌 САРЫН ЕРӨНХИЙ ДҮГНЭЛТ БА АХИЦ ДЭВШИЛ
+2. 🌟 ОНЦЛОХ АМЖИЛТ БА АНХААРАХ СУРАГЧИД
+3. 🚀 ДАРАА САРД ХЭРЭГЖҮҮЛЭХ 3 ТОДОРХОЙ ЗӨВЛӨМЖ`;
+    }
+
     let apiKey = localStorage.getItem('bu_gemini_api_key') || '';
     if (!apiKey) {
       const entered = prompt('AI дүгнэлт гаргахын тулд Google Gemini API түлхүүрээ оруулна уу:');
@@ -3239,25 +3386,11 @@ function doGet(e) {
     }
 
     btn.disabled = true;
-    btn.textContent = '⏳ AI шинжилгээ хийж байна...';
+    btn.textContent = '⏳ Шинжилж байна...';
     reportBox.classList.remove('hidden');
-    reportBox.textContent = '🤖 Сурагчдын сарын гүйцэтгэл, хурд болон ойлголтын өгөгдөлд дүн шинжилгээ хийж байна...';
-
-    const gradeTitle = gradeFilter === 'all' ? 'Бүх анги' : `${gradeFilter}-р анги`;
-    const promptText = `Чи бол Монголын ЕБС-ийн сургалтын менежер болон заах арга зүйч багш. Доорх бодит статистик өгөгдөл дээр үндэслэн "${gradeTitle}"-ийн "${periodLabel}" хугацааны сургалтын чанар, ахиц дэвшлийн дэлгэрэнгүй тайлан, дүгнэлтийг монгол хэлээр боловсруулна уу.
-
-ТООН МЭДЭЭЛЭЛ:
-- Хамрагдсан сурагчдын тоо: ${uniqueStudents.size}
-- Нийт уншсан эхийн тоо: ${filtered.length}
-- Ангийн дундаж ойлголтын хувь: ${avgPct}% (Хугацааны эхэнд ${firstPct}% байснаас ${lastPct}% болж ${pctDiff >= 0 ? '+' : ''}${pctDiff}% өөрчлөгдсөн)
-- Ангийн дундаж унших хурд: ${avgWpm} үг/мин (Эхэнд ${firstWpm} үг/мин байснаас ${lastWpm} үг/мин болж ${wpmDiff >= 0 ? '+' : ''}${wpmDiff} үг/мин өөрчлөгдсөн)
-- Тэргүүлэгч сурагчид: ${topStudents.map(s => `${s.name} - ${s.avgPct}%, ${s.avgWpm} үг/мин`).join('; ')}
-- Нэмэлт дэмжлэг шаардлагатай сурагчид (<70%): ${needHelp.length > 0 ? needHelp.map(s => `${s.name} (${s.avgPct}%, ${s.avgWpm} үг/мин)`).join('; ') : 'Байхгүй (Бүх сурагч 70%-иас дээш гүйцэтгэлтэй)'}
-
-ТАЙЛАНГИЙН БҮТЭЦ:
-1. 📌 САРЫН ЕРӨНХИЙ ДҮГНЭЛТ БА АХИЦ ДЭВШИЛ (Хурд ба ойлголтын уялдааг дүгнэх)
-2. 🌟 ОНЦЛОХ АМЖИЛТ БА АНХААРАХ СУРАГЧИД (Нэрсийг дурдаж, ямар дэмжлэг хэрэгтэйг зөвлөх)
-3. 🚀 ДАРАА САРД ХЭРЭГЖҮҮЛЭХ 3 ТОДОРХОЙ ЗӨВЛӨМЖ (Багшийн хичээл заах арга зүй, гэрийн даалгавар, AI багш болон тоглоомын буланг хэрхэн ашиглах талаар)`;
+    reportBox.textContent = isSingleStudent
+      ? `🤖 "${targetStudentName}" сурагчийн уншсан эх бүрийн хурд, ойлголтын ахицад дүн шинжилгээ хийж байна...`
+      : '🤖 Ангийн сарын гүйцэтгэл, хурд болон ойлголтын өгөгдөлд дүн шинжилгээ хийж байна...';
 
     try {
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -3279,7 +3412,7 @@ function doGet(e) {
       reportBox.textContent = '⚠️ Интернэт холболтын алдаа гарлаа.';
     } finally {
       btn.disabled = false;
-      btn.textContent = '✨ Анализ & Дүгнэлт гаргах';
+      btn.textContent = '✨ Анализ гаргах';
     }
   }
 </script>
