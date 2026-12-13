@@ -2063,7 +2063,7 @@ function doGet(e) {
             return m ? m[0] : '';
         }
 
-        function computeLeaderboardData(gradeFilter = '') {
+        function computeLeaderboardData(gradeFilter) {
             const recs = getRecords();
             const map = new Map();
             recs.forEach(r => {
@@ -2091,20 +2091,24 @@ function doGet(e) {
             const teacherContainer = document.getElementById('teacherLeaderboardList');
             const myRankBadge = document.getElementById('leaderboardMyRankBadge');
 
-            // 1. Сурагчийн самбар (Зөвхөн өөрийнх нь ангийн шатлалаар эрэмбэлнэ)
-            const studentGrade = (currentUser && currentUser.role === 'student') ? extractGradeNumber(currentUser.className) : '';
+            // 1. Сурагчийн самбар
+            const studentGrade = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'student')
+                ? extractGradeNumber(currentUser.className)
+                : '';
             const studentRanked = computeLeaderboardData(studentGrade);
 
-            if (myRankBadge && currentUser && currentUser.role === 'student') {
+            if (myRankBadge && typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'student') {
                 const myIdx = studentRanked.findIndex(r => r.student.toLowerCase() === currentUser.name.toLowerCase());
-                myRankBadge.textContent = myIdx >= 0 ? `Таны байр (${studentGrade}-р анги): #${myIdx + 1} (${studentRanked[myIdx].points} оноо)` : 'Таны байр: Эх уншаад оноо цуглуулаарай!';
+                myRankBadge.textContent = myIdx >= 0
+                    ? `Таны байр (${studentGrade}-р анги): #${myIdx + 1} (${studentRanked[myIdx].points} оноо)`
+                    : 'Таны байр: Эх уншаад оноо цуглуулаарай!';
             }
 
             if (studentContainer) {
                 studentContainer.innerHTML = '';
                 studentRanked.slice(0, 6).forEach((item, idx) => {
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-                    const isMe = currentUser && item.student.toLowerCase() === currentUser.name.toLowerCase();
+                    const isMe = typeof currentUser !== 'undefined' && currentUser && item.student.toLowerCase() === currentUser.name.toLowerCase();
                     const card = document.createElement('div');
                     card.className = `p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${isMe ? 'border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/60'}`;
                     card.innerHTML = `
@@ -2124,15 +2128,25 @@ function doGet(e) {
                 });
             }
 
-            // 2. Багшийн самбар (Сонгосон ангийн шүүлтүүрээр эрэмбэлнэ)
+            // 2. Багшийн самбар
             if (teacherContainer) {
                 let teacherGrade = '';
-                document.querySelectorAll('#teacherDashboardView select, select').forEach(sel => {
-                    const txt = sel.options[sel.selectedIndex]?.text || '';
-                    if (txt.includes('3-р анги')) teacherGrade = '3';
-                    else if (txt.includes('8-р анги')) teacherGrade = '8';
-                    else if (txt.includes('12-р анги')) teacherGrade = '12';
-                });
+                const allSelects = document.querySelectorAll('select');
+                for (let i = 0; i < allSelects.length; i++) {
+                    const sel = allSelects[i];
+                    const selectedOpt = sel.options[sel.selectedIndex];
+                    const txt = selectedOpt ? selectedOpt.text : '';
+                    if (txt.indexOf('Бага (3-р анги)') !== -1) {
+                        teacherGrade = '3';
+                        break;
+                    } else if (txt.indexOf('Дунд (8-р анги)') !== -1) {
+                        teacherGrade = '8';
+                        break;
+                    } else if (txt.indexOf('Ахлах (12-р анги)') !== -1) {
+                        teacherGrade = '12';
+                        break;
+                    }
+                }
 
                 const teacherRanked = computeLeaderboardData(teacherGrade);
                 teacherContainer.innerHTML = '';
@@ -2154,7 +2168,6 @@ function doGet(e) {
                 });
             }
         }
-
         function openDictionaryWord(word) {
             const dict = currentPassage.dictionary || {};
             const matchedKey = Object.keys(dict).find(k => k.toLowerCase() === word.toLowerCase());
