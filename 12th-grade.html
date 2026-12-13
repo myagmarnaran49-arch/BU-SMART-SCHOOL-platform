@@ -35,18 +35,18 @@
 
         <!-- Хичээл сонгох таб -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button onclick="selectSubject('mongolian')" id="tabMongolian" class="p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition">
+            <button type="button" onclick="selectSubject('mongolian')" id="tabMongolian" class="cursor-pointer p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition">
                 <div class="flex items-center justify-between">
-                    <span class="text-lg">🇲🇳</span>
+                    <span class="text-lg font-bold">MN</span>
                     <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200">ЭЕШ Жишиг</span>
                 </div>
                 <div class="font-extrabold text-sm sm:text-base mt-2 text-white">Монгол хэл, уран зохиол</div>
                 <p class="text-xs text-slate-300 mt-0.5">Зөв бичих дүрэм, уран зохиолын дүр, найруулга зүй</p>
             </button>
 
-            <button onclick="selectSubject('english')" id="tabEnglish" class="p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
+            <button type="button" onclick="selectSubject('english')" id="tabEnglish" class="cursor-pointer p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
                 <div class="flex items-center justify-between">
-                    <span class="text-lg">🇬🇧</span>
+                    <span class="text-lg font-bold">GB</span>
                     <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">ЭЕШ Жишиг</span>
                 </div>
                 <div class="font-extrabold text-sm sm:text-base mt-2 text-white">Англи хэл (English)</div>
@@ -58,7 +58,7 @@
         <div id="quizContainer" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6">
             <div class="flex items-center justify-between border-b border-slate-800 pb-4">
                 <div>
-                    <span id="questionCounter" class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">Асуулт 1 / 5</span>
+                    <span id="questionCounter" class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">АСУУЛТ 1 / 5</span>
                     <h2 id="subjectHeading" class="text-base sm:text-lg font-extrabold text-white mt-0.5">Монгол хэлний ЭЕШ сорил</h2>
                 </div>
                 <div class="text-right">
@@ -75,10 +75,10 @@
             <div id="explanationBox" class="hidden p-4 rounded-2xl bg-slate-800/80 border border-slate-700 text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
 
             <div class="flex items-center justify-between pt-2">
-                <button onclick="restartQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
+                <button type="button" onclick="restartQuiz()" class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
                     🔄 Дахин эхлэх
                 </button>
-                <button onclick="nextQuestion()" id="nextBtn" class="hidden px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-extrabold text-white shadow-lg transition">
+                <button type="button" onclick="nextQuestion()" id="nextBtn" class="hidden cursor-pointer px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-extrabold text-white shadow-lg transition">
                     Дараагийн асуулт →
                 </button>
             </div>
@@ -91,7 +91,7 @@
             <p id="finalSummary" class="text-sm text-slate-300"></p>
             <div class="p-4 rounded-2xl bg-slate-800/70 max-w-md mx-auto text-xs text-slate-300 leading-relaxed" id="eyeshAdvice"></div>
             <div class="pt-2 flex justify-center gap-3">
-                <button onclick="restartQuiz()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-extrabold text-white transition">
+                <button type="button" onclick="restartQuiz()" class="cursor-pointer px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-extrabold text-white transition">
                     Дахин шалгалт өгөх
                 </button>
                 <a href="index.html" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-extrabold text-slate-200 transition">
@@ -105,7 +105,7 @@
     <script>
         const quizBank = {
             mongolian: {
-                title: "Монгол хэл, уран зохиолын ЭЕШ сорил",
+                title: "Монгол хэлний ЭЕШ сорил",
                 questions: [
                     {
                         q: "1. Аль үгийг зөв бичсэн байна вэ?",
@@ -191,11 +191,12 @@
         function startTimer() {
             clearInterval(timerInterval);
             timeLeft = 15 * 60;
-            timerInterval = setInterval(() => {
+            timerInterval = setInterval(function() {
                 timeLeft--;
                 const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
                 const s = String(timeLeft % 60).padStart(2, '0');
-                document.getElementById('timerBox').textContent = `⏱️ ${m}:${s}`;
+                const box = document.getElementById('timerBox');
+                if (box) box.textContent = `⏱️ ${m}:${s}`;
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     showFinalResult();
@@ -206,11 +207,11 @@
         function selectSubject(subj) {
             currentSubject = subj;
             document.getElementById('tabMongolian').className = subj === 'mongolian'
-                ? 'p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition'
-                : 'p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition';
+                ? 'cursor-pointer p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-500/15 text-left transition'
+                : 'cursor-pointer p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition';
             document.getElementById('tabEnglish').className = subj === 'english'
-                ? 'p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition'
-                : 'p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition';
+                ? 'cursor-pointer p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition'
+                : 'cursor-pointer p-4 rounded-2xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition';
             restartQuiz();
         }
 
@@ -220,7 +221,7 @@
             answered = false;
 
             document.getElementById('subjectHeading').textContent = data.title;
-            document.getElementById('questionCounter').textContent = `Асуулт ${currentIdx + 1} / ${data.questions.length}`;
+            document.getElementById('questionCounter').textContent = `АСУУЛТ ${currentIdx + 1} / ${data.questions.length}`;
             document.getElementById('liveScore').textContent = score;
             document.getElementById('questionText').textContent = item.q;
             document.getElementById('explanationBox').classList.add('hidden');
@@ -228,24 +229,79 @@
 
             const list = document.getElementById('optionsList');
             list.innerHTML = '';
-            item.options.forEach((opt, i) => {
+            item.options.forEach(function(opt, i) {
                 const btn = document.createElement('button');
-                btn.className = 'w-full text-left p-3.5 rounded-2xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-200 transition';
+                btn.type = 'button';
+                btn.className = 'cursor-pointer w-full text-left p-3.5 rounded-2xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-200 transition';
                 btn.textContent = opt;
-                btn.onclick = () => checkAnswer(i, btn);
+                btn.onclick = function() { checkAnswer(i); };
                 list.appendChild(btn);
             });
         }
 
-        function checkAnswer(selectedIdx, btnEl) {
+        function checkAnswer(selectedIdx) {
             if (answered) return;
             answered = true;
 
             const item = quizBank[currentSubject].questions[currentIdx];
             const buttons = document.getElementById('optionsList').querySelectorAll('button');
 
-            buttons.forEach((b, idx) => {
+            buttons.forEach(function(b, idx) {
                 b.disabled = true;
                 if (idx === item.correct) {
                     b.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/20 text-xs sm:text-sm font-extrabold text-emerald-200';
                 } else if (idx === selectedIdx && idx !== item.correct) {
+                    b.className = 'w-full text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-500/20 text-xs sm:text-sm font-extrabold text-rose-200';
+                }
+            });
+
+            if (selectedIdx === item.correct) {
+                score += 20;
+                document.getElementById('liveScore').textContent = score;
+            }
+
+            const expBox = document.getElementById('explanationBox');
+            expBox.textContent = item.exp;
+            expBox.classList.remove('hidden');
+
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.textContent = currentIdx < quizBank[currentSubject].questions.length - 1 ? 'Дараагийн асуулт →' : 'Дүнгээ харах 🏁';
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            const total = quizBank[currentSubject].questions.length;
+            if (currentIdx < total - 1) {
+                currentIdx++;
+                renderQuestion();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            clearInterval(timerInterval);
+            document.getElementById('quizContainer').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('finalSummary').textContent = `Та нийт 100 онооноос ${score} оноо авлаа.`;
+            document.getElementById('eyeshAdvice').textContent = score >= 80
+                ? '🌟 Маш сайн! Таны суурь мэдлэг өндөр байна. ЭЕШ-ийн задгай даалгавар болон унших эхийн шинжилгээ дээр илүү төвлөрч бэлтгээрэй.'
+                : '💡 Сайн эхлэл! Алдсан асуултуудынхаа дүрмийн тайлбарыг дахин нягталж, үндсэн самбар дээрх AI Багшаас нэмэлт тайлбар аваарай.';
+        }
+
+        function restartQuiz() {
+            currentIdx = 0;
+            score = 0;
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('quizContainer').classList.remove('hidden');
+            startTimer();
+            renderQuestion();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            startTimer();
+            renderQuestion();
+        });
+    </script>
+</body>
+</html>
