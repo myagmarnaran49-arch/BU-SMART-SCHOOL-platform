@@ -2056,15 +2056,24 @@ function doGet(e) {
         }
 
         // =========================================================================
-        // 6B. CLASS LEADERBOARD
+       // 6B. CLASS LEADERBOARD
         // =========================================================================
-        function computeLeaderboardData() {
+        function extractGradeNumber(classStr) {
+            const m = String(classStr || '').match(/\d+/);
+            return m ? m[0] : '';
+        }
+
+        function computeLeaderboardData(gradeFilter = '') {
             const recs = getRecords();
             const map = new Map();
             recs.forEach(r => {
-                const key = `${String(r.student).trim()}_${String(r.className).trim()}`;
+                const cName = String(r.className || '').trim();
+                const rGrade = extractGradeNumber(cName);
+                if (gradeFilter && rGrade !== gradeFilter) return;
+
+                const key = `${String(r.student).trim()}_${cName}`;
                 if (!map.has(key)) {
-                    map.set(key, { student: String(r.student).trim(), className: String(r.className).trim(), count: 0, totalPct: 0, totalWpm: 0, points: 0 });
+                    map.set(key, { student: String(r.student).trim(), className: cName, count: 0, totalPct: 0, totalWpm: 0, points: 0 });
                 }
                 const item = map.get(key);
                 item.count += 1;
@@ -2078,19 +2087,22 @@ function doGet(e) {
         }
 
         function renderLeaderboard() {
-            const ranked = computeLeaderboardData();
             const studentContainer = document.getElementById('studentLeaderboardList');
             const teacherContainer = document.getElementById('teacherLeaderboardList');
             const myRankBadge = document.getElementById('leaderboardMyRankBadge');
 
+            // 1. Сурагчийн самбар (Зөвхөн өөрийнх нь ангийн шатлалаар эрэмбэлнэ)
+            const studentGrade = (currentUser && currentUser.role === 'student') ? extractGradeNumber(currentUser.className) : '';
+            const studentRanked = computeLeaderboardData(studentGrade);
+
             if (myRankBadge && currentUser && currentUser.role === 'student') {
-                const myIdx = ranked.findIndex(r => r.student.toLowerCase() === currentUser.name.toLowerCase());
-                myRankBadge.textContent = myIdx >= 0 ? `Таны байр: #${myIdx + 1} (${ranked[myIdx].points} оноо)` : 'Таны байр: Эх уншаад оноо цуглуулаарай!';
+                const myIdx = studentRanked.findIndex(r => r.student.toLowerCase() === currentUser.name.toLowerCase());
+                myRankBadge.textContent = myIdx >= 0 ? `Таны байр (${studentGrade}-р анги): #${myIdx + 1} (${studentRanked[myIdx].points} оноо)` : 'Таны байр: Эх уншаад оноо цуглуулаарай!';
             }
 
             if (studentContainer) {
                 studentContainer.innerHTML = '';
-                ranked.slice(0, 6).forEach((item, idx) => {
+                studentRanked.slice(0, 6).forEach((item, idx) => {
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
                     const isMe = currentUser && item.student.toLowerCase() === currentUser.name.toLowerCase();
                     const card = document.createElement('div');
@@ -2112,9 +2124,19 @@ function doGet(e) {
                 });
             }
 
+            // 2. Багшийн самбар (Сонгосон ангийн шүүлтүүрээр эрэмбэлнэ)
             if (teacherContainer) {
+                let teacherGrade = '';
+                document.querySelectorAll('#teacherDashboardView select, select').forEach(sel => {
+                    const txt = sel.options[sel.selectedIndex]?.text || '';
+                    if (txt.includes('3-р анги')) teacherGrade = '3';
+                    else if (txt.includes('8-р анги')) teacherGrade = '8';
+                    else if (txt.includes('12-р анги')) teacherGrade = '12';
+                });
+
+                const teacherRanked = computeLeaderboardData(teacherGrade);
                 teacherContainer.innerHTML = '';
-                ranked.slice(0, 6).forEach((item, idx) => {
+                teacherRanked.slice(0, 6).forEach((item, idx) => {
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
                     const card = document.createElement('div');
                     card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2';
