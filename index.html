@@ -3228,15 +3228,45 @@ function doGet(e) {
 
   function injectMonthlyAnalysisButton() {
     if (document.getElementById('btnOpenMonthlyAnalysis')) return;
-    const csvBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('CSV'));
-    if (csvBtn && csvBtn.parentElement) {
-      const btn = document.createElement('button');
-      btn.id = 'btnOpenMonthlyAnalysis';
-      btn.type = 'button';
-      btn.onclick = toggleMonthlyAnalysisModal;
-      btn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition';
-      btn.innerHTML = '<span>📊</span><span>Сарын эцсийн AI Анализ</span>';
-      csvBtn.parentElement.insertBefore(btn, csvBtn);
+
+    // 1. Багшийн самбар дээрх CSV, Google Sheet, Эсвэл Дүн татах товчны хажууд оруулах
+    const anchorBtn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.textContent && (
+        b.textContent.includes('CSV') ||
+        b.textContent.includes('Google Sheet') ||
+        b.textContent.includes('Холболт') ||
+        b.textContent.includes('Шинэчлэх')
+      )
+    );
+
+    const btn = document.createElement('button');
+    btn.id = 'btnOpenMonthlyAnalysis';
+    btn.type = 'button';
+    btn.onclick = function() {
+      const modal = document.getElementById('monthlyAnalysisModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        const monthInput = document.getElementById('analysisMonthInput');
+        if (monthInput && !monthInput.value) {
+          const now = new Date();
+          monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+        if (typeof populateAnalysisFilters === 'function') populateAnalysisFilters();
+      }
+    };
+    btn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition cursor-pointer';
+    btn.innerHTML = '<span>📊</span><span>Сарын эцсийн AI Анализ</span>';
+
+    if (anchorBtn && anchorBtn.parentElement) {
+      anchorBtn.parentElement.insertBefore(btn, anchorBtn);
+    } else {
+      // Хэрэв товчны мөр олдохгүй бол баруун доод талд AI товчны дээр хөвөгч байдлаар гаргана
+      btn.style.position = 'fixed';
+      btn.style.bottom = '82px';
+      btn.style.right = '24px';
+      btn.style.zIndex = '9998';
+      document.body.appendChild(btn);
     }
   }
   setInterval(injectMonthlyAnalysisButton, 800);
