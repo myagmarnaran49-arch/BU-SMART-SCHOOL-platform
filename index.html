@@ -4825,72 +4825,90 @@ function updateStandaloneChart() {
   document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
-    <!-- ===================================================================== -->
-<!-- БАГШИЙН АНАЛИЗ БА ТАЙЛАН САМБАРЫГ СУРАГЧААС БҮРЭН НУУХ                -->
+   <!-- ===================================================================== -->
+<!-- БАГШИЙН АНАЛИЗ САМБАРЫГ СУРАГЧААС БҮРЭН НУУХ & АНИВЧИХЫГ ЗОГСООХ      -->
 <!-- ===================================================================== -->
+<style id="hideTeacherPanelsStyle">
+  /* Сурагчийн горим идэвхтэй үед CSS-ээр шууд хааж анивчихаас сэргийлнэ */
+  body.bu-student-mode #btnOpenStandaloneChart,
+  body.bu-student-mode #btnOpenTeacherNote,
+  body.bu-student-mode #floatingMonthlyAnalysisBtn,
+  body.bu-student-mode .bu-teacher-analysis-banner {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
 <script>
 (function() {
-  function isTeacherMode() {
+  function checkIsTeacher() {
+    // 1. Нэвтрэх дэлгэц ил харагдаж байвал багш биш
     const gate = document.getElementById('authGateView');
     if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) {
       return false;
     }
 
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = (localStorage.key(i) || '').toLowerCase();
-        const v = (localStorage.getItem(localStorage.key(i)) || '').toLowerCase();
-        if (k.includes('role') || k.includes('user') || k.includes('auth') || k.includes('mode')) {
-          if (v.includes('student') || v.includes('сурагч')) return false;
-          if (v.includes('teacher') || v.includes('багш')) return true;
-        }
-      }
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const k = (sessionStorage.key(i) || '').toLowerCase();
-        const v = (sessionStorage.getItem(sessionStorage.key(i)) || '').toLowerCase();
-        if (k.includes('role') || k.includes('user') || k.includes('auth') || k.includes('mode')) {
-          if (v.includes('student') || v.includes('сурагч')) return false;
-          if (v.includes('teacher') || v.includes('багш')) return true;
-        }
-      }
-    } catch (e) {}
-
-    // Багшийн удирдлагын хэсэг дэлгэц дээр идэвхтэй байгаа эсэхийг шалгах
-    const adminEls = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
-    for (let i = 0; i < adminEls.length; i++) {
-      const el = adminEls[i];
-      if (el.id === 'teacherNoteModal' || el.id === 'teacherNoteWrapper') continue;
+    // 2. Дэлгэц дээр "Багшийн горим" эсвэл багшийн удирдлагын самбар ил харагдаж байгаа эсэх
+    const teacherPanels = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
+    for (let i = 0; i < teacherPanels.length; i++) {
+      const el = teacherPanels[i];
+      if (el.id === 'teacherNoteModal' || el.id === 'teacherNoteWrapper' || el.id === 'btnOpenTeacherNote') continue;
       if (!el.classList.contains('hidden') && el.offsetParent !== null) {
         return true;
       }
     }
+
+    // 3. Storage дээрх утгыг шалгах
+    try {
+      const stores = [localStorage, sessionStorage];
+      for (let s = 0; s < stores.length; s++) {
+        for (let i = 0; i < stores[s].length; i++) {
+          const k = (stores[s].key(i) || '').toLowerCase();
+          const v = (stores[s].getItem(stores[s].key(i)) || '').toLowerCase();
+          if (k.includes('role') || k.includes('mode') || k.includes('auth') || k.includes('user')) {
+            if (v.includes('teacher') || v.includes('багш')) return true;
+          }
+        }
+      }
+    } catch (e) {}
+
     return false;
   }
 
-  function toggleTeacherAnalysisPanels() {
-    const show = isTeacherMode();
-
-    // 1. Зүүн доод талын хөвөгч товчнууд
-    ['btnOpenStandaloneChart', 'btnOpenTeacherNote', 'floatingMonthlyAnalysisBtn'].forEach(function(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = show ? 'inline-flex' : 'none';
-    });
-
-    // 2. Зураг дээрх "Багшийн анализ ба тайлан" бүхэл самбарыг олж нуух
-    const allDivs = document.querySelectorAll('div, section, footer');
-    for (let i = 0; i < allDivs.length; i++) {
-      const box = allDivs[i];
-      if (box.textContent && box.textContent.includes('Багшийн анализ ба тайлан') && box.textContent.includes('4 Алхамт анализ')) {
-        // Хамгийн гадна талын хүрээтэй хайрцгийг нь сонгох
-        if (box.classList.contains('rounded-3xl') || box.classList.contains('rounded-2xl') || box.classList.contains('fixed') || box.classList.contains('sticky')) {
-          box.style.display = show ? '' : 'none';
-          break;
+  function findBannerContainer() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.includes('Багшийн анализ ба тайлан')) {
+        // Текстээс дээш өгсөж товчнуудыг агуулсан хамгийн ойрын бүхэл самбарыг олно
+        let el = node.parentElement;
+        while (el && el !== document.body) {
+          if (el.textContent.includes('4 Алхамт анализ') || el.textContent.includes('Сарын эцсийн AI Анализ')) {
+            el.classList.add('bu-teacher-analysis-banner');
+            return el;
+          }
+          el = el.parentElement;
         }
       }
     }
+    return document.querySelector('.bu-teacher-analysis-banner');
   }
 
-  setInterval(toggleTeacherAnalysisPanels, 350);
+  function applyRoleVisibility() {
+    const isTeacher = checkIsTeacher();
+    findBannerContainer();
+
+    if (isTeacher) {
+      document.body.classList.remove('bu-student-mode');
+    } else {
+      document.body.classList.add('bu-student-mode');
+    }
+  }
+
+  applyRoleVisibility();
+  setInterval(applyRoleVisibility, 250);
 })();
 </script>
 </body>
