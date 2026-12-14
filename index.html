@@ -3040,16 +3040,19 @@ function doGet(e) {
   });
 </script>
 <!-- ===================================================================== -->
-<!-- САРЫН ЭЦСИЙН АНГИ, СУРАГЧ БОЛОН ДААЛГАВАР БҮРИЙН АНАЛИЗ & AI ДҮГНЭЛТ  -->
 <!-- ===================================================================== -->
+<!-- САРЫН ЭЦСИЙН АНГИ, СУРАГЧ БОЛОН ДААЛГАВАР БҮРИЙН ГРАФИК & AI АНАЛИЗ    -->
+<!-- ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
 <div id="monthlyAnalysisModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-200 pb-4">
             <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-bold">📊</span>
                 <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Нэгдсэн Ахиц & AI Анализ (Анги • Сурагч • Даалгавар)</h2>
-                    <p class="text-xs text-slate-500">Ангийн дундаж, сурагч тус бүрийн ахиц, эсвэл даалгавар бүрийн хүндрэлийн түвшинг шинжлэх</p>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Нэгдсэн Ахиц, График & AI Анализ</h2>
+                    <p class="text-xs text-slate-500">Анги, сурагч болон даалгавар бүрийн гүйцэтгэлийг графикаар харьцуулах</p>
                 </div>
             </div>
             <button type="button" onclick="toggleMonthlyAnalysisModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs">✕</button>
@@ -3084,7 +3087,7 @@ function doGet(e) {
             </div>
             <div class="flex items-end">
                 <button type="button" id="runMonthlyAnalysisBtn" onclick="runMonthlyClassAnalysis()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-md transition">
-                    ✨ Анализ гаргах
+                    ✨ График & Анализ
                 </button>
             </div>
         </div>
@@ -3113,10 +3116,25 @@ function doGet(e) {
             </div>
         </div>
 
-        <!-- Даалгавар эсвэл Сурагчийн дэлгэрэнгүй харьцуулалтын хүснэгт -->
+        <!-- ИНТЕРАКТИВ ГРАФИК ХАРАГДАХ ХЭСЭГ -->
+        <div id="analysisChartWrapper" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <div id="analysisChartTitle" class="text-xs font-extrabold text-slate-800">📈 Гүйцэтгэлийн график</div>
+                <div class="flex items-center gap-3 text-[11px] font-bold text-slate-500">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> ≥85% (Сайн)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> 70–84% (Дунд)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> <70% (Анхаарах)</span>
+                </div>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="analysisChartCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Даалгавар эсвэл Сурагчийн дэлгэрэнгүй харьцуулалтын жагсаалт -->
         <div id="studentProgressTimeline" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
-            <div id="timelineSectionTitle" class="text-xs font-extrabold text-slate-800">📈 Гүйцэтгэлийн задаргаа:</div>
-            <div id="studentTimelineList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+            <div id="timelineSectionTitle" class="text-xs font-extrabold text-slate-800">📋 Дэлгэрэнгүй жагсаалт:</div>
+            <div id="studentTimelineList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
         </div>
 
         <!-- AI Дүгнэлт гарах хэсэг -->
@@ -3132,6 +3150,329 @@ function doGet(e) {
 </div>
 
 <script>
+  let analysisChartInstance = null;
+
+  function renderAnalysisChart(chartTitle, labels, pctValues, wpmValues, chartType = 'bar') {
+    const wrapper = document.getElementById('analysisChartWrapper');
+    const titleEl = document.getElementById('analysisChartTitle');
+    const canvas = document.getElementById('analysisChartCanvas');
+    if (!wrapper || !canvas || typeof Chart === 'undefined') return;
+
+    wrapper.classList.remove('hidden');
+    titleEl.textContent = chartTitle;
+
+    if (analysisChartInstance) {
+      analysisChartInstance.destroy();
+    }
+
+    const barColors = pctValues.map(v => v < 70 ? '#f43f5e' : v < 85 ? '#f59e0b' : '#10b981');
+
+    analysisChartInstance = new Chart(canvas, {
+      type: chartType,
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Ойлголт / Оноо (%)',
+            data: pctValues,
+            backgroundColor: chartType === 'line' ? 'rgba(79, 70, 229, 0.15)' : barColors,
+            borderColor: chartType === 'line' ? '#4f46e5' : barColors,
+            borderWidth: chartType === 'line' ? 3 : 1,
+            borderRadius: 6,
+            tension: 0.3,
+            fill: chartType === 'line',
+            yAxisID: 'y'
+          },
+          {
+            label: 'Унших хурд (үг/мин)',
+            data: wpmValues,
+            type: 'line',
+            borderColor: '#6366f1',
+            backgroundColor: '#6366f1',
+            borderWidth: 2,
+            borderDash: [4, 4],
+            pointRadius: 4,
+            tension: 0.3,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y: {
+            type: 'linear',
+            position: 'left',
+            min: 0,
+            max: 100,
+            title: { display: true, text: 'Оноо (%)', font: { size: 11, weight: 'bold' } }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            min: 0,
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: 'Хурд (үг/мин)', font: { size: 11, weight: 'bold' } }
+          },
+          x: {
+            ticks: { font: { size: 10, weight: 'bold' }, maxRotation: 30, minRotation: 0 }
+          }
+        },
+        plugins: {
+          legend: { labels: { font: { size: 11, weight: 'bold' } } }
+        }
+      }
+    });
+  }
+
+  function injectMonthlyAnalysisButton() {
+    if (document.getElementById('btnOpenMonthlyAnalysis')) return;
+    const csvBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('CSV'));
+    if (csvBtn && csvBtn.parentElement) {
+      const btn = document.createElement('button');
+      btn.id = 'btnOpenMonthlyAnalysis';
+      btn.type = 'button';
+      btn.onclick = toggleMonthlyAnalysisModal;
+      btn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition';
+      btn.innerHTML = '<span>📊</span><span>Сарын эцсийн AI Анализ</span>';
+      csvBtn.parentElement.insertBefore(btn, csvBtn);
+    }
+  }
+  setInterval(injectMonthlyAnalysisButton, 800);
+
+  function getRecordTaskTitle(r) {
+    return String(r.title || r.textTitle || r.passageTitle || r.passage || 'Нэргүй даалгавар').trim();
+  }
+
+  function onAnalysisScopeChange() {
+    const scope = document.getElementById('analysisScopeSelect').value;
+    const wrapper = document.getElementById('analysisTargetWrapper');
+    const label = document.getElementById('analysisTargetLabel');
+
+    if (scope === 'class') {
+      wrapper.classList.add('hidden');
+    } else {
+      wrapper.classList.remove('hidden');
+      label.textContent = scope === 'student' ? 'Сурагч сонгох:' : 'Даалгавар / Эх сонгох:';
+      populateAnalysisFilters();
+    }
+  }
+
+  function populateAnalysisFilters() {
+    const gradeFilter = document.getElementById('analysisClassSelect').value;
+    const scope = document.getElementById('analysisScopeSelect').value;
+    const targetSelect = document.getElementById('analysisTargetSelect');
+    if (!targetSelect || scope === 'class') return;
+
+    const prevValue = targetSelect.value;
+    const allRecs = (typeof getRecords === 'function') ? getRecords() : [];
+
+    const filtered = allRecs.filter(r => {
+      if (gradeFilter === 'all') return true;
+      const m = String(r.className || '').match(/\d+/);
+      return m && m[0] === gradeFilter;
+    });
+
+    targetSelect.innerHTML = '';
+
+    if (scope === 'student') {
+      const studentMap = new Map();
+      filtered.forEach(r => {
+        const sName = String(r.student || '').trim();
+        const cName = String(r.className || '').trim();
+        if (!sName) return;
+        const key = `${sName}|||${cName}`;
+        studentMap.set(key, (studentMap.get(key) || 0) + 1);
+      });
+
+      Array.from(studentMap.entries())
+        .sort((a, b) => a[0].localeCompare(b[0], 'mn'))
+        .forEach(([key, count]) => {
+          const [sName, cName] = key.split('|||');
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = `👤 ${sName} (${cName}) — ${count} эх`;
+          targetSelect.appendChild(opt);
+        });
+    } else if (scope === 'task') {
+      const taskMap = new Map();
+      filtered.forEach(r => {
+        const tTitle = getRecordTaskTitle(r);
+        taskMap.set(tTitle, (taskMap.get(tTitle) || 0) + 1);
+      });
+
+      const allOpt = document.createElement('option');
+      allOpt.value = '__ALL_TASKS__';
+      allOpt.textContent = `📚 Бүх даалгаврын харьцуулалт (${taskMap.size} эх)`;
+      targetSelect.appendChild(allOpt);
+
+      Array.from(taskMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([tTitle, count]) => {
+          const opt = document.createElement('option');
+          opt.value = tTitle;
+          opt.textContent = `📖 ${tTitle} (${count} сурагч)`;
+          targetSelect.appendChild(opt);
+        });
+    }
+
+    if (Array.from(targetSelect.options).some(o => o.value === prevValue)) {
+      targetSelect.value = prevValue;
+    }
+  }
+
+  function toggleMonthlyAnalysisModal() {
+    const modal = document.getElementById('monthlyAnalysisModal');
+    if (!modal) return;
+    modal.classList.toggle('hidden');
+    const monthInput = document.getElementById('analysisMonthInput');
+    if (monthInput && !monthInput.value) {
+      const now = new Date();
+      monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+    populateAnalysisFilters();
+  }
+
+  function copyMonthlyReport() {
+    const text = document.getElementById('monthlyAiReportBox')?.innerText || '';
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      alert('Анализын дүгнэлт амжилттай хуулагдлаа!');
+    });
+  }
+
+  async function runMonthlyClassAnalysis() {
+    const gradeFilter = document.getElementById('analysisClassSelect').value;
+    const scope = document.getElementById('analysisScopeSelect').value;
+    const targetValue = document.getElementById('analysisTargetSelect').value;
+    const selectedMonth = document.getElementById('analysisMonthInput').value;
+
+    const reportBox = document.getElementById('monthlyAiReportBox');
+    const statsGrid = document.getElementById('analysisStatsGrid');
+    const timelineBox = document.getElementById('studentProgressTimeline');
+    const timelineTitle = document.getElementById('timelineSectionTitle');
+    const timelineList = document.getElementById('studentTimelineList');
+    const copyBtn = document.getElementById('copyReportBtn');
+    const btn = document.getElementById('runMonthlyAnalysisBtn');
+
+    const allRecs = (typeof getRecords === 'function') ? getRecords() : [];
+    if (allRecs.length === 0) {
+      alert('Одоогоор шинжилгээ хийх сурагчийн дүнгийн бүртгэл алга байна.');
+      return;
+    }
+
+    let gradeFiltered = allRecs.filter(r => {
+      if (gradeFilter === 'all') return true;
+      const m = String(r.className || '').match(/\d+/);
+      return m && m[0] === gradeFilter;
+    });
+
+    let periodLabel = selectedMonth || 'Нийт хугацаа';
+    if (selectedMonth) {
+      const monthRecs = gradeFiltered.filter(r => String(r.date || r.timestamp || '').startsWith(selectedMonth));
+      if (monthRecs.length > 0) {
+        gradeFiltered = monthRecs;
+      } else {
+        periodLabel = `${selectedMonth} (Нийт хуримтлагдсан өгөгдлөөр)`;
+      }
+    }
+
+    if (gradeFiltered.length === 0) {
+      alert('Сонгосон ангид одоогоор бүртгэгдсэн дүн алга байна.');
+      return;
+    }
+
+    const gradeTitle = gradeFilter === 'all' ? 'Бүх анги' : `${gradeFilter}-р анги`;
+    let promptText = '';
+
+    // =========================================================================
+    // ГОРИМ 1: ДААЛГАВАР (ЭХ) БҮРЭЭР НЭГДСЭН АНАЛИЗ + ГРАФИК
+    // =========================================================================
+    if (scope === 'task') {
+      const isAllTasks = !targetValue || targetValue === '__ALL_TASKS__';
+      const taskRecords = isAllTasks
+        ? gradeFiltered
+        : gradeFiltered.filter(r => getRecordTaskTitle(r) === targetValue);
+
+      if (taskRecords.length === 0) {
+        alert('Сонгосон даалгаварт тохирох гүйцэтгэл олдсонгүй.');
+        return;
+      }
+
+      const avgPct = Math.round(taskRecords.reduce((s, r) => s + Number(r.percent || 0), 0) / taskRecords.length);
+      const avgWpm = Math.round(taskRecords.reduce((s, r) => s + Number(r.wpm || 0), 0) / taskRecords.length);
+      const passCount = taskRecords.filter(r => Number(r.percent || 0) >= 70).length;
+      const passRate = Math.round((passCount / taskRecords.length) * 100);
+
+      const taskGroups = {};
+      taskRecords.forEach(r => {
+        const t = getRecordTaskTitle(r);
+        if (!taskGroups[t]) taskGroups[t] = { count: 0, pctSum: 0, wpmSum: 0, lowStudents: [] };
+        const pct = Number(r.percent || 0);
+        const wpm = Number(r.wpm || 0);
+        const stLabel = `${String(r.student).trim()} (${String(r.className).trim()})`;
+        taskGroups[t].count++;
+        taskGroups[t].pctSum += pct;
+        taskGroups[t].wpmSum += wpm;
+        if (pct < 70) taskGroups[t].lowStudents.push(`${stLabel}: ${pct}%`);
+      });
+
+      const taskStats = Object.entries(taskGroups).map(([title, g]) => ({
+        title,
+        count: g.count,
+        avgPct: Math.round(g.pctSum / g.count),
+        avgWpm: Math.round(g.wpmSum / g.count),
+        lowStudents: g.lowStudents
+      })).sort((a, b) => a.avgPct - b.avgPct);
+
+      statsGrid.classList.remove('hidden');
+      document.getElementById('statBox1Label').textContent = isAllTasks ? 'Нийт даалгавар' : 'Гүйцэтгэсэн тоо';
+      document.getElementById('statTotalReads').textContent = isAllTasks ? `${taskStats.length} даалгавар` : `${taskRecords.length} сурагч`;
+      document.getElementById('statStudentCount').textContent = `${taskRecords.length} нийт оролдлого`;
+      document.getElementById('statAvgPct').textContent = `${avgPct}%`;
+      document.getElementById('statPctProgress').textContent = `Амжилт (>=70%): ${passRate}%`;
+      document.getElementById('statAvgWpm').textContent = `${avgWpm} үг/мин`;
+      document.getElementById('statWpmProgress').textContent = `Дундаж унших хурд`;
+      document.getElementById('statBox4Label').textContent = isAllTasks ? 'Хамгийн хүнд эх' : 'Дахин давтах сурагч';
+      document.getElementById('statNeedHelpCount').textContent = isAllTasks ? `${taskStats[0].avgPct}%` : `${taskRecords.length - passCount} сурагч`;
+      document.getElementById('statBox4Sub').textContent = isAllTasks ? taskStats[0].title.slice(0, 22) + '...' : '< 70% авсан';
+
+      timelineBox.classList.remove('hidden');
+      timelineList.innerHTML = '';
+
+      if (isAllTasks) {
+        renderAnalysisChart(
+          `📚 ${gradeTitle} — Даалгавар бүрийн дундаж гүйцэтгэл (Хүндээс хөнгөн рүү)`,
+          taskStats.map(t => t.title.length > 18 ? t.title.slice(0, 18) + '…' : t.title),
+          taskStats.map(t => t.avgPct),
+          taskStats.map(t => t.avgWpm),
+          'bar'
+        );
+        timelineTitle.textContent = '📚 Даалгавар тус бүрийн дундаж үзүүлэлт:';
+        taskStats.forEach((ts, idx) => {
+          const badgeColor = ts.avgPct < 70 ? 'bg-rose-100 text-rose-800' : ts.avgPct < 85 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900';
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200';
+          row.innerHTML = `<div class="truncate pr-2"><span class="font-extrabold text-indigo-600">#${idx + 1}</span> <span class="font-bold text-slate-800">${escapeHTML(ts.title)}</span> <span class="text-slate-400 text-[11px]">(${ts.count} сурагч)</span></div><div class="shrink-0 flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${ts.avgWpm} үг/мин</span><span class="px-2 py-0.5 rounded ${badgeColor} font-extrabold">${ts.avgPct}%</span></div>`;
+          timelineList.appendChild(row);
+        });
+      } else {
+        const sortedRecs = taskRecords.slice().sort((a, b) => Number(b.percent || 0) - Number(a.percent || 0));
+        renderAnalysisChart(
+          `📖 "${targetValue}" — Сурагч тус бүрийн гүйцэтгэл`,
+          sortedRecs.map(r => `${r.student} (${r.className})`),
+          sortedRecs.map(r => Number(r.percent || 0)),
+          sortedRecs.map(r => Number(r.wpm || 0)),
+          'bar'
+        );
+        timelineTitle.textContent = `📖 "${targetValue}" даалгаврын сурагч тус бүрийн дүн:`;
+        sortedRecs.forEach((r, idx) => {
+          const pct = Number(r.percent || 0);
+          const badgeColor = pct < 70 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-900';
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2 rounded-xl bg-white border border-
   function injectMonthlyAnalysisButton() {
     if (document.getElementById('btnOpenMonthlyAnalysis')) return;
     const csvBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('CSV'));
