@@ -3355,21 +3355,20 @@ function doGet(e) {
   function toggleMonthlyAnalysisModal() {
     const modal = document.getElementById('monthlyAnalysisModal');
     if (!modal) return;
-    modal.classList.toggle('hidden');
-    const monthInput = document.getElementById('analysisMonthInput');
-    if (monthInput && !monthInput.value) {
-      const now = new Date();
-      monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const isHidden = modal.classList.contains('hidden') || modal.style.display === 'none';
+    if (isHidden) {
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      const monthInput = document.getElementById('analysisMonthInput');
+      if (monthInput && !monthInput.value) {
+        const now = new Date();
+        monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
+      populateAnalysisFilters();
+    } else {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
     }
-    populateAnalysisFilters();
-  }
-
-  function copyMonthlyReport() {
-    const text = document.getElementById('monthlyAiReportBox')?.innerText || '';
-    if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-      alert('Анализын дүгнэлт амжилттай хуулагдлаа!');
-    });
   }
 
   async function runMonthlyClassAnalysis() {
