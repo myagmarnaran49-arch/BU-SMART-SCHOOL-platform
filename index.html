@@ -3597,5 +3597,20 @@ ${historyText}
     }
   }
 </script>
+    <script>
+  (function() {
+    // ЭНД ӨӨРИЙН БҮТЭН WEB APP URL ХАЯГИЙГ ХУУЛЖ ТАВИНА УУ:
+    const GLOBAL_SHEET_URL = https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec;
+
+    if (GLOBAL_SHEET_URL && !GLOBAL_SHEET_URL.includes("...")) {
+      const keys = ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url'];
+      keys.forEach(k => {
+        if (!localStorage.getItem(k)) {
+          localStorage.setItem(k, GLOBAL_SHEET_URL);
+        }
+      });
+    }
+  })();
+</script>
 </body>
 </html>
