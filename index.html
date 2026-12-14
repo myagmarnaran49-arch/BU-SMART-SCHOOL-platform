@@ -4826,14 +4826,14 @@ function updateStandaloneChart() {
 })();
 </script>
    <!-- ===================================================================== -->
-<!-- БАГШИЙН АНАЛИЗ САМБАРЫГ СУРАГЧААС БҮРЭН НУУХ & АНИВЧИХЫГ ЗОГСООХ      -->
+<!-- БАГШИЙН АНАЛИЗ САМБАРЫГ СУРАГЧААС 100% НУУХ (ЗӨВХӨН БАГШ ҮЕД НЭЭХ)     -->
 <!-- ===================================================================== -->
 <style id="hideTeacherPanelsStyle">
-  /* Сурагчийн горим идэвхтэй үед CSS-ээр шууд хааж анивчихаас сэргийлнэ */
-  body.bu-student-mode #btnOpenStandaloneChart,
-  body.bu-student-mode #btnOpenTeacherNote,
-  body.bu-student-mode #floatingMonthlyAnalysisBtn,
-  body.bu-student-mode .bu-teacher-analysis-banner {
+  /* Анхнаасаа нуугдсан байна, зөвхөн body.bu-teacher-active үед л харагдана */
+  body:not(.bu-teacher-active) #btnOpenStandaloneChart,
+  body:not(.bu-teacher-active) #btnOpenTeacherNote,
+  body:not(.bu-teacher-active) #floatingMonthlyAnalysisBtn,
+  body:not(.bu-teacher-active) .bu-teacher-analysis-banner {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
@@ -4843,72 +4843,71 @@ function updateStandaloneChart() {
 
 <script>
 (function() {
-  function checkIsTeacher() {
-    // 1. Нэвтрэх дэлгэц ил харагдаж байвал багш биш
-    const gate = document.getElementById('authGateView');
-    if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) {
-      return false;
+  function isRealTeacherView() {
+    // 1. Сурагчийн хэсэг эсвэл нэвтрэх цонх ил байвал шууд FALSE (Сурагч/Зочин)
+    const studentSelectors = ['#studentView', '#studentDashboard', '#studentPanel', '#authGateView', '#studentLoginView'];
+    for (let i = 0; i < studentSelectors.length; i++) {
+      const el = document.querySelector(studentSelectors[i]);
+      if (el && !el.classList.contains('hidden') && el.offsetParent !== null) {
+        return false;
+      }
     }
 
-    // 2. Дэлгэц дээр "Багшийн горим" эсвэл багшийн удирдлагын самбар ил харагдаж байгаа эсэх
-    const teacherPanels = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
-    for (let i = 0; i < teacherPanels.length; i++) {
-      const el = teacherPanels[i];
-      if (el.id === 'teacherNoteModal' || el.id === 'teacherNoteWrapper' || el.id === 'btnOpenTeacherNote') continue;
-      if (!el.classList.contains('hidden') && el.offsetParent !== null) {
+    // 2. Дэлгэц дээр "Багшийн горим"-ын бодит удирдлагын хэсэг ил харагдаж байгаа эсэхийг шалгах
+    // (жишээ нь: "Шинэ эх нэмэх", "Багшийн удирдлага", "Ангийн тайлан" гэх мэт зөвхөн багшийн дэлгэц дээр байдаг текстүүд)
+    const bodyText = document.body.innerText || '';
+    const hasTeacherOnlyUI =
+      bodyText.includes('Багшийн удирдлага') ||
+      bodyText.includes('Шинэ эх нэмэх') ||
+      bodyText.includes('Сурагчдын дүнгийн жагсаалт') ||
+      bodyText.includes('Багшийн хяналтын самбар');
+
+    if (hasTeacherOnlyUI) return true;
+
+    // 3. Зөвхөн багш нэвтрэх хэсэг ил байгаа эсэх (teacherView гэх мэт том контейнер)
+    const teacherContainers = ['#teacherView', '#teacherDashboard', '#teacherPanel', '#adminPanel'];
+    for (let i = 0; i < teacherContainers.length; i++) {
+      const el = document.querySelector(teacherContainers[i]);
+      if (el && !el.classList.contains('hidden') && el.offsetParent !== null) {
         return true;
       }
     }
 
-    // 3. Storage дээрх утгыг шалгах
-    try {
-      const stores = [localStorage, sessionStorage];
-      for (let s = 0; s < stores.length; s++) {
-        for (let i = 0; i < stores[s].length; i++) {
-          const k = (stores[s].key(i) || '').toLowerCase();
-          const v = (stores[s].getItem(stores[s].key(i)) || '').toLowerCase();
-          if (k.includes('role') || k.includes('mode') || k.includes('auth') || k.includes('user')) {
-            if (v.includes('teacher') || v.includes('багш')) return true;
-          }
-        }
-      }
-    } catch (e) {}
-
     return false;
   }
 
-  function findBannerContainer() {
+  function tagBannerContainer() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     let node;
     while ((node = walker.nextNode())) {
       if (node.nodeValue && node.nodeValue.includes('Багшийн анализ ба тайлан')) {
-        // Текстээс дээш өгсөж товчнуудыг агуулсан хамгийн ойрын бүхэл самбарыг олно
         let el = node.parentElement;
-        while (el && el !== document.body) {
-          if (el.textContent.includes('4 Алхамт анализ') || el.textContent.includes('Сарын эцсийн AI Анализ')) {
-            el.classList.add('bu-teacher-analysis-banner');
-            return el;
+        // Хамгийн ойрын fixed/sticky эсвэл хүрээтэй доод самбарыг олно (дээш 5 шатнаас хэтрэхгүй)
+        for (let step = 0; step < 5 && el && el !== document.body; step++) {
+          const cls = el.className || '';
+          if (typeof cls === 'string' && (cls.includes('fixed') || cls.includes('sticky') || cls.includes('shadow') || cls.includes('border'))) {
+            if (el.textContent.includes('4 Алхамт анализ') || el.textContent.includes('Сарын эцсийн AI Анализ')) {
+              el.classList.add('bu-teacher-analysis-banner');
+              return;
+            }
           }
           el = el.parentElement;
         }
       }
     }
-    return document.querySelector('.bu-teacher-analysis-banner');
   }
 
-  function applyRoleVisibility() {
-    const isTeacher = checkIsTeacher();
-    findBannerContainer();
-
-    if (isTeacher) {
-      document.body.classList.remove('bu-student-mode');
+  function syncRole() {
+    tagBannerContainer();
+    if (isRealTeacherView()) {
+      document.body.classList.add('bu-teacher-active');
     } else {
-      document.body.classList.add('bu-student-mode');
+      document.body.classList.remove('bu-teacher-active');
     }
   }
 
-  applyRoleVisibility();
-  setInterval(applyRoleVisibility, 250);
+  syncRole();
+  setInterval(syncRole, 250);
 })();
 </script>
 </body>
