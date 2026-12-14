@@ -4663,5 +4663,132 @@ function updateStandaloneChart() {
   });
 }
 </script>
+    <!-- ===================================================================== -->
+<!-- 4 ТОВЧИЙГ БАГШИЙН ХЭСГИЙН ДҮНГИЙН ХҮСНЭГТИЙН ДЭЭР БАЙРЛУУЛАХ КОД       -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  function findScoresAnchor() {
+    // 1. Дүнгийн хүснэгт (table) болон багшийн удирдлагын хэсгийг хайх
+    const tables = Array.from(document.querySelectorAll('table'));
+    for (let i = 0; i < tables.length; i++) {
+      const tbl = tables[i];
+      if (tbl.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
+      if (tbl.offsetParent === null) continue;
+      const txt = tbl.innerText || '';
+      if (txt.includes('Сурагч') || txt.includes('Анги') || txt.includes('Ойлголт') || txt.includes('Хурд') || txt.includes('Огноо')) {
+        return tbl.parentElement || tbl;
+      }
+    }
+
+    // 2. Хэрэв хүснэгт хараахан үүсээгүй (0 дүнтэй) бол "Дүнгийн" гэсэн гарчгийг олох
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div'));
+    for (let i = 0; i < headings.length; i++) {
+      const el = headings[i];
+      if (el.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
+      if (el.offsetParent === null || el.children.length > 3) continue;
+      const t = (el.textContent || '').trim();
+      if (
+        t === 'Сурагчдын дүнгийн жагсаалт' ||
+        t === 'Сурагчдын гүйцэтгэл' ||
+        t === 'Нэгдсэн дүнгийн хүснэгт' ||
+        t.includes('Сурагчдын дүн')
+      ) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function findFourButtons() {
+    const found = [];
+    const seen = new Set();
+    const order = [
+      { id: 'btnOpenFourSteps', label: '4 Алхамт анализ', bg: 'linear-gradient(to right, #7c3aed, #9333ea)' },
+      { id: 'btnOpenStandaloneChart', label: 'Нэгдсэн График', bg: 'linear-gradient(to right, #059669, #10b981)' },
+      { id: 'btnOpenTeacherNote', label: 'Багшийн дүгнэлт', bg: 'linear-gradient(to right, #d97706, #ea580c)' },
+      { id: 'btnOpenMonthlyAnalysis', label: 'Сарын эцсийн AI Анализ', bg: 'linear-gradient(to right, #4f46e5, #6366f1)' }
+    ];
+
+    order.forEach(function(item) {
+      let btn = document.getElementById(item.id);
+      if (!btn) {
+        btn = Array.from(document.querySelectorAll('button')).find(function(b) {
+          return !b.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal, #teacherToolsDock') &&
+                 (b.textContent || '').includes(item.label);
+        });
+      }
+      if (btn && !seen.has(btn)) {
+        seen.add(btn);
+        found.push({ btn: btn, bg: item.bg });
+      }
+    });
+    return found;
+  }
+
+  function placeButtonsAboveScores() {
+    const buttons = findFourButtons();
+    if (buttons.length === 0) return;
+
+    const anchor = findScoresAnchor();
+    let dock = document.getElementById('teacherToolsDock');
+
+    // Багшийн дүнгийн хэсэг харагдахгүй (нүүр хуудас эсвэл сурагчийн хэсэг) үед нууна
+    if (!anchor) {
+      if (dock) dock.style.display = 'none';
+      buttons.forEach(function(item) {
+        item.btn.style.display = 'none';
+      });
+      return;
+    }
+
+    // Дүнгийн хүснэгтийн яг дээд талд самбар үүсгэх
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'teacherToolsDock';
+      dock.className = 'no-print';
+      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 16px; margin-bottom:14px; border-radius:18px; background:#f8fafc; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(15,23,42,0.04);';
+
+      const title = document.createElement('span');
+      title.textContent = '📊 Багшийн анализ ба тайлан:';
+      title.style.cssText = 'font-size:12px; font-weight:800; color:#334155; margin-right:4px;';
+      dock.appendChild(title);
+    }
+
+    dock.style.display = 'flex';
+    if (anchor.parentNode && dock.nextSibling !== anchor) {
+      anchor.parentNode.insertBefore(dock, anchor);
+    }
+
+    // 4 товчийг зүүн доод булангаас салгаж самбар дотор зэрэгцүүлэх
+    buttons.forEach(function(item) {
+      const b = item.btn;
+      b.style.position = 'static';
+      b.style.bottom = 'auto';
+      b.style.left = 'auto';
+      b.style.right = 'auto';
+      b.style.zIndex = 'auto';
+      b.style.display = 'inline-flex';
+      b.style.alignItems = 'center';
+      b.style.gap = '6px';
+      b.style.padding = '9px 15px';
+      b.style.borderRadius = '12px';
+      b.style.fontSize = '12px';
+      b.style.fontWeight = '800';
+      b.style.color = '#ffffff';
+      b.style.background = item.bg;
+      b.style.border = 'none';
+      b.style.cursor = 'pointer';
+      b.style.boxShadow = '0 4px 10px rgba(15,23,42,0.12)';
+      if (b.parentNode !== dock) {
+        dock.appendChild(b);
+      }
+    });
+  }
+
+  setInterval(placeButtonsAboveScores, 400);
+  document.addEventListener('DOMContentLoaded', placeButtonsAboveScores);
+})();
+</script>
 </body>
 </html>
