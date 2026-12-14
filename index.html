@@ -3500,41 +3500,400 @@ function doGet(e) {
           const pct = Number(r.percent || 0);
           const badgeColor = pct < 70 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-900';
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between p-2 rounded-xl bg-white border border-
-    <script>
-    (function() {
-  const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
-
-  const KEY_PART_1 = "AQ.Ab8RN6LIK4r1sIjSqL5d37hzX1sUC8Sj-";
-  const KEY_PART_2 = "P8AAMuIhxszoyUcag";
-  const DEFAULT_GEMINI_API_KEY = KEY_PART_1 + KEY_PART_2;
-    // 1. Хөтөч дээр хадгалагдсан хуучин/хоосон sheet түлхүүрүүдийг автоматаар дүүргэх
-    const keys = ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url', 'bu_apps_script_url'];
-    keys.forEach(function(k) {
-      if (!localStorage.getItem(k)) {
-        localStorage.setItem(k, GLOBAL_SHEET_URL);
+          row.className = 'flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200';
+          row.innerHTML = `<span class="font-bold text-slate-800 truncate pr-2">#${idx + 1} ${escapeHTML(r.student)} (${escapeHTML(r.className)})</span><div class="shrink-0 flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">${r.wpm || 0} үг/мин</span><span class="px-2 py-0.5 rounded ${badgeColor} font-extrabold">${pct}%</span></div>`;
+          timelineList.appendChild(row);
+        });
       }
+    }
+  }
+</script>
+
+<!-- ===================================================================== -->
+<!-- АВТОМАТ ХОЛБОЛТ БА САРЫН ЭЦСИЙН ГРАФИК & AI АНАЛИЗ (ЦЭВЭР ХУВИЛБАР) -->
+<!-- ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div id="monthlyAnalysisModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-bold">📊</span>
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Нэгдсэн Ахиц, График & AI Анализ</h2>
+                    <p class="text-xs text-slate-500">Анги, сурагч болон даалгавар бүрийн гүйцэтгэлийг графикаар харьцуулах</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeMonthlyAnalysisModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">1. Анги / Шатлал:</label>
+                <select id="analysisClassSelect" onchange="populateAnalysisFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+                    <option value="all">Бүх анги (Нийт)</option>
+                    <option value="3">3-р анги (Бага анги)</option>
+                    <option value="8">8-р анги (Дунд анги)</option>
+                    <option value="12">12-р анги (Ахлах / ЭЕШ)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">2. Шинжилгээний төрөл:</label>
+                <select id="analysisScopeSelect" onchange="onAnalysisScopeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+                    <option value="class">👥 Анги бүхэлд нь</option>
+                    <option value="student">👤 Сурагч бүрээр</option>
+                    <option value="task">📚 Даалгавар (Эх) бүрээр</option>
+                </select>
+            </div>
+            <div id="analysisTargetWrapper" style="display:none;">
+                <label id="analysisTargetLabel" class="block text-xs font-extrabold text-slate-700 mb-1">Сонгох:</label>
+                <select id="analysisTargetSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Тайлант сар:</label>
+                <input type="month" id="analysisMonthInput" onchange="populateAnalysisFilters()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800" />
+            </div>
+            <div class="flex items-end">
+                <button type="button" id="runMonthlyAnalysisBtn" onclick="runMonthlyClassAnalysis()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-md transition cursor-pointer">
+                    ✨ График & AI гаргах
+                </button>
+            </div>
+        </div>
+
+        <div id="analysisStatsGrid" style="display:none;" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <div id="statBox1Label" class="text-[11px] font-bold text-indigo-600">Нийт гүйцэтгэл</div>
+                <div id="statTotalReads" class="text-lg font-black text-slate-900 mt-0.5">0</div>
+                <div id="statStudentCount" class="text-[11px] text-slate-500">0 сурагч</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <div class="text-[11px] font-bold text-emerald-700">Дундаж ойлголт</div>
+                <div id="statAvgPct" class="text-lg font-black text-slate-900 mt-0.5">0%</div>
+                <div id="statPctProgress" class="text-[11px] font-bold text-emerald-600">Ахиц: +0%</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-100">
+                <div class="text-[11px] font-bold text-amber-700">Дундаж хурд</div>
+                <div id="statAvgWpm" class="text-lg font-black text-slate-900 mt-0.5">0 үг/мин</div>
+                <div id="statWpmProgress" class="text-[11px] font-bold text-amber-600">Өсөлт: +0 үг/мин</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100">
+                <div id="statBox4Label" class="text-[11px] font-bold text-rose-700">Анхаарах үзүүлэлт</div>
+                <div id="statNeedHelpCount" class="text-lg font-black text-slate-900 mt-0.5">0</div>
+                <div id="statBox4Sub" class="text-[11px] text-slate-500">< 70% гүйцэтгэлтэй</div>
+            </div>
+        </div>
+
+        <div id="analysisChartContainer" style="display:none;" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="analysisChartTitle" class="text-xs sm:text-sm font-extrabold text-slate-800">📊 Гүйцэтгэлийн график</div>
+                <div class="flex items-center gap-3 text-[11px] font-bold">
+                    <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> ≥ 85% Сайн</span>
+                    <span class="flex items-center gap-1 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 70–84% Дунд</span>
+                    <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> < 70% Анхаарах</span>
+                </div>
+            </div>
+            <div class="relative w-full h-64 sm:h-72">
+                <canvas id="analysisMainChart"></canvas>
+            </div>
+        </div>
+
+        <div id="monthlyAiReportBox" style="display:none;" class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+  // 1. Google Sheet & Шинэ Gemini API Key 3 автоматаар суулгах
+  const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
+  const KEY_PART_1 = "AQ.Ab8RN6JmAYXcvdSWT7EaC0zfoA";
+  const KEY_PART_2 = "8cWjLfM51ZXU3zR__tdQ_AIQ";
+  const DEFAULT_GEMINI_API_KEY = KEY_PART_1 + KEY_PART_2;
+
+  ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url', 'bu_apps_script_url'].forEach(function(k) {
+    if (!localStorage.getItem(k)) localStorage.setItem(k, GLOBAL_SHEET_URL);
+  });
+  if (DEFAULT_GEMINI_API_KEY.length > 20) {
+    ['bu_gemini_api_key', 'geminiApiKey', 'gemini_api_key', 'apiKey'].forEach(function(k) {
+      localStorage.setItem(k, DEFAULT_GEMINI_API_KEY);
     });
+  }
 
-    // 2. Хэрэв оролтын нүд (input) байвал утгыг нь автоматаар суулгах
-    setTimeout(function() {
-      document.querySelectorAll('input').forEach(function(inp) {
-        if ((inp.placeholder && inp.placeholder.includes('script.google.com')) || (inp.id && inp.id.toLowerCase().includes('sheet'))) {
-          if (!inp.value) inp.value = GLOBAL_SHEET_URL;
-        }
-      });
-    }, 500);
+  // 2. Дэлгэцийн зүүн доод буланд "📊 Сарын эцсийн AI Анализ" товчийг 100% гаргах
+  function ensureAnalysisFloatingBtn() {
+    if (document.getElementById('btnOpenMonthlyAnalysis')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btnOpenMonthlyAnalysis';
+    btn.type = 'button';
+    btn.textContent = '📊 Сарын эцсийн AI Анализ';
+    btn.style.cssText = 'position:fixed; bottom:24px; left:24px; z-index:99990; padding:12px 18px; border-radius:9999px; background:linear-gradient(to right, #4f46e5, #7c3aed); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 10px 25px rgba(79,70,229,0.4); border:none; cursor:pointer;';
+    btn.onclick = openMonthlyAnalysisModal;
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureAnalysisFloatingBtn);
+  } else {
+    ensureAnalysisFloatingBtn();
+  }
+  setInterval(ensureAnalysisFloatingBtn, 1000);
+})();
 
-    // 3. Мэдэгдлийн цонхыг (toast) AI товчны дээгүүр гаргаж харагдуулах
-    setInterval(function() {
-      document.querySelectorAll('div').forEach(function(el) {
-        if (el.textContent && el.textContent.includes('Google Sheet') && el.classList.contains('fixed')) {
-          el.style.bottom = '85px';
-          el.style.zIndex = '9999';
-        }
-      });
-    }, 200);
-  })();
+let currentAnalysisChart = null;
+
+function openMonthlyAnalysisModal() {
+  const modal = document.getElementById('monthlyAnalysisModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  const monthInput = document.getElementById('analysisMonthInput');
+  if (monthInput && !monthInput.value) {
+    const now = new Date();
+    monthInput.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  }
+  populateAnalysisFilters();
+}
+
+function closeMonthlyAnalysisModal() {
+  const modal = document.getElementById('monthlyAnalysisModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function getAllStudentRecordsSafe() {
+  if (typeof getRecords === 'function') return getRecords();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const val = localStorage.getItem(localStorage.key(i));
+      if (val && val.startsWith('[') && val.includes('"student"')) {
+        return JSON.parse(val);
+      }
+    }
+  } catch (e) {}
+  return [];
+}
+
+function getRecordTaskTitle(r) {
+  return String(r.title || r.textTitle || r.passageTitle || r.passage || 'Нэргүй даалгавар').trim();
+}
+
+function getScoreBarColor(pct) {
+  if (pct >= 85) return 'rgba(16, 185, 129, 0.85)';
+  if (pct >= 70) return 'rgba(251, 191, 36, 0.85)';
+  return 'rgba(244, 63, 94, 0.85)';
+}
+
+function onAnalysisScopeChange() {
+  const scope = document.getElementById('analysisScopeSelect').value;
+  const wrapper = document.getElementById('analysisTargetWrapper');
+  const label = document.getElementById('analysisTargetLabel');
+  if (scope === 'class') {
+    wrapper.style.display = 'none';
+  } else {
+    wrapper.style.display = 'block';
+    label.textContent = scope === 'student' ? 'Сурагч сонгох:' : 'Даалгавар / Эх сонгох:';
+    populateAnalysisFilters();
+  }
+}
+
+function populateAnalysisFilters() {
+  const gradeFilter = document.getElementById('analysisClassSelect').value;
+  const scope = document.getElementById('analysisScopeSelect').value;
+  const targetSelect = document.getElementById('analysisTargetSelect');
+  if (!targetSelect || scope === 'class') return;
+
+  const allRecs = getAllStudentRecordsSafe();
+  const filtered = allRecs.filter(function(r) {
+    if (gradeFilter === 'all') return true;
+    const m = String(r.className || '').match(/\d+/);
+    return m && m[0] === gradeFilter;
+  });
+
+  targetSelect.innerHTML = '';
+  if (scope === 'student') {
+    const map = new Map();
+    filtered.forEach(function(r) {
+      const k = String(r.student || '').trim() + '|||' + String(r.className || '').trim();
+      if (r.student) map.set(k, (map.get(k) || 0) + 1);
+    });
+    Array.from(map.entries()).forEach(function(entry) {
+      const parts = entry[0].split('|||');
+      const opt = document.createElement('option');
+      opt.value = entry[0];
+      opt.textContent = '👤 ' + parts[0] + ' (' + parts[1] + ') — ' + entry[1] + ' эх';
+      targetSelect.appendChild(opt);
+    });
+  } else if (scope === 'task') {
+    const map = new Map();
+    filtered.forEach(function(r) {
+      const t = getRecordTaskTitle(r);
+      map.set(t, (map.get(t) || 0) + 1);
+    });
+    const allOpt = document.createElement('option');
+    allOpt.value = '__ALL_TASKS__';
+    allOpt.textContent = '📚 Бүх даалгаврын харьцуулалт (' + map.size + ' эх)';
+    targetSelect.appendChild(allOpt);
+    Array.from(map.entries()).forEach(function(entry) {
+      const opt = document.createElement('option');
+      opt.value = entry[0];
+      opt.textContent = '📖 ' + entry[0] + ' (' + entry[1] + ' сурагч)';
+      targetSelect.appendChild(opt);
+    });
+  }
+}
+
+function renderAnalysisChart(config) {
+  const container = document.getElementById('analysisChartContainer');
+  const titleEl = document.getElementById('analysisChartTitle');
+  const canvas = document.getElementById('analysisMainChart');
+  if (!container || !canvas || typeof Chart === 'undefined') return;
+
+  container.style.display = 'block';
+  titleEl.textContent = config.title;
+  if (currentAnalysisChart) currentAnalysisChart.destroy();
+
+  currentAnalysisChart = new Chart(canvas.getContext('2d'), {
+    type: config.type || 'bar',
+    data: { labels: config.labels, datasets: config.datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, title: { display: true, text: 'Ойлголт (%)' } },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Хурд (үг/мин)' } }
+      }
+    }
+  });
+}
+
+async function runMonthlyClassAnalysis() {
+  const gradeFilter = document.getElementById('analysisClassSelect').value;
+  const scope = document.getElementById('analysisScopeSelect').value;
+  const targetValue = document.getElementById('analysisTargetSelect').value;
+  const reportBox = document.getElementById('monthlyAiReportBox');
+  const statsGrid = document.getElementById('analysisStatsGrid');
+  const btn = document.getElementById('runMonthlyAnalysisBtn');
+
+  const allRecs = getAllStudentRecordsSafe();
+  if (allRecs.length === 0) {
+    alert('Одоогоор шинжилгээ хийх сурагчийн дүнгийн бүртгэл алга байна.');
+    return;
+  }
+
+  const gradeFiltered = allRecs.filter(function(r) {
+    if (gradeFilter === 'all') return true;
+    const m = String(r.className || '').match(/\d+/);
+    return m && m[0] === gradeFilter;
+  });
+
+  if (gradeFiltered.length === 0) {
+    alert('Сонгосон ангид одоогоор бүртгэгдсэн дүн алга байна.');
+    return;
+  }
+
+  const gradeTitle = gradeFilter === 'all' ? 'Бүх анги' : gradeFilter + '-р анги';
+  let promptText = '';
+
+  if (scope === 'task') {
+    const isAll = !targetValue || targetValue === '__ALL_TASKS__';
+    const recs = isAll ? gradeFiltered : gradeFiltered.filter(function(r) { return getRecordTaskTitle(r) === targetValue; });
+    const groups = {};
+    recs.forEach(function(r) {
+      const t = getRecordTaskTitle(r);
+      if (!groups[t]) groups[t] = { count: 0, pct: 0, wpm: 0 };
+      groups[t].count++;
+      groups[t].pct += Number(r.percent || 0);
+      groups[t].wpm += Number(r.wpm || 0);
+    });
+    const list = Object.entries(groups).map(function(e) {
+      return { title: e[0], count: e[1].count, avgPct: Math.round(e[1].pct / e[1].count), avgWpm: Math.round(e[1].wpm / e[1].count) };
+    }).sort(function(a, b) { return a.avgPct - b.avgPct; });
+
+    statsGrid.style.display = 'grid';
+    document.getElementById('statTotalReads').textContent = list.length + ' даалгавар';
+    document.getElementById('statStudentCount').textContent = recs.length + ' нийт гүйцэтгэл';
+    document.getElementById('statAvgPct').textContent = Math.round(recs.reduce(function(s, r) { return s + Number(r.percent || 0); }, 0) / recs.length) + '%';
+    document.getElementById('statAvgWpm').textContent = Math.round(recs.reduce(function(s, r) { return s + Number(r.wpm || 0); }, 0) / recs.length) + ' үг/мин';
+
+    renderAnalysisChart({
+      type: 'bar',
+      title: '📚 ' + gradeTitle + ': Даалгавар тус бүрийн дундаж гүйцэтгэл',
+      labels: list.map(function(t) { return t.title.slice(0, 18); }),
+      datasets: [
+        { label: 'Дундаж ойлголт (%)', data: list.map(function(t) { return t.avgPct; }), backgroundColor: list.map(function(t) { return getScoreBarColor(t.avgPct); }), yAxisID: 'y' },
+        { label: 'Дундаж хурд (үг/мин)', data: list.map(function(t) { return t.avgWpm; }), type: 'line', borderColor: '#6366f1', yAxisID: 'y1' }
+      ]
+    });
+    promptText = gradeTitle + '-ийн даалгаврын гүйцэтгэлд дүгнэлт, багшид өгөх 3 зөвлөмж бич: ' + JSON.stringify(list);
+  } else if (scope === 'student') {
+    const filtered = gradeFiltered.filter(function(r) {
+      return (String(r.student).trim() + '|||' + String(r.className).trim()) === targetValue;
+    });
+    const sName = String(targetValue || '').split('|||')[0];
+    statsGrid.style.display = 'grid';
+    document.getElementById('statTotalReads').textContent = filtered.length + ' эх';
+    document.getElementById('statStudentCount').textContent = sName;
+    document.getElementById('statAvgPct').textContent = Math.round(filtered.reduce(function(s, r) { return s + Number(r.percent || 0); }, 0) / filtered.length) + '%';
+    document.getElementById('statAvgWpm').textContent = Math.round(filtered.reduce(function(s, r) { return s + Number(r.wpm || 0); }, 0) / filtered.length) + ' үг/мин';
+
+    renderAnalysisChart({
+      type: 'line',
+      title: '📈 ' + sName + '-ийн ахиц дэвшлийн график',
+      labels: filtered.map(function(r, i) { return '#' + (i + 1) + ' ' + getRecordTaskTitle(r).slice(0, 14); }),
+      datasets: [
+        { label: 'Ойлголт (%)', data: filtered.map(function(r) { return Number(r.percent || 0); }), borderColor: '#10b981', yAxisID: 'y' },
+        { label: 'Хурд (үг/мин)', data: filtered.map(function(r) { return Number(r.wpm || 0); }), borderColor: '#f59e0b', yAxisID: 'y1' }
+      ]
+    });
+    promptText = 'Сурагч ' + sName + '-ийн уншлагын дүнд дүгнэлт, 3 зөвлөмж бич: ' + JSON.stringify(filtered);
+  } else {
+    const map = {};
+    gradeFiltered.forEach(function(r) {
+      const n = String(r.student).trim() + ' (' + String(r.className).trim() + ')';
+      if (!map[n]) map[n] = { count: 0, pct: 0, wpm: 0 };
+      map[n].count++;
+      map[n].pct += Number(r.percent || 0);
+      map[n].wpm += Number(r.wpm || 0);
+    });
+    const list = Object.entries(map).map(function(e) {
+      return { name: e[0], avgPct: Math.round(e[1].pct / e[1].count), avgWpm: Math.round(e[1].wpm / e[1].count) };
+    }).sort(function(a, b) { return b.avgPct - a.avgPct; });
+
+    statsGrid.style.display = 'grid';
+    document.getElementById('statTotalReads').textContent = gradeFiltered.length + ' удаа';
+    document.getElementById('statStudentCount').textContent = list.length + ' сурагч';
+    document.getElementById('statAvgPct').textContent = Math.round(gradeFiltered.reduce(function(s, r) { return s + Number(r.percent || 0); }, 0) / gradeFiltered.length) + '%';
+    document.getElementById('statAvgWpm').textContent = Math.round(gradeFiltered.reduce(function(s, r) { return s + Number(r.wpm || 0); }, 0) / gradeFiltered.length) + ' үг/мин';
+
+    renderAnalysisChart({
+      type: 'bar',
+      title: '👥 ' + gradeTitle + ': Сурагчдын гүйцэтгэлийн харьцуулалт',
+      labels: list.map(function(s) { return s.name; }),
+      datasets: [
+        { label: 'Дундаж ойлголт (%)', data: list.map(function(s) { return s.avgPct; }), backgroundColor: list.map(function(s) { return getScoreBarColor(s.avgPct); }), yAxisID: 'y' },
+        { label: 'Дундаж хурд (үг/мин)', data: list.map(function(s) { return s.avgWpm; }), type: 'line', borderColor: '#6366f1', yAxisID: 'y1' }
+      ]
+    });
+    promptText = gradeTitle + '-ийн сурагчдын гүйцэтгэлд дүгнэлт, 3 зөвлөмж бич: ' + JSON.stringify(list);
+  }
+
+  const apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+  if (!apiKey) return;
+
+  btn.disabled = true;
+  reportBox.style.display = 'block';
+  reportBox.textContent = '🤖 График зураглал бэлэн боллоо. AI дүгнэлт боловсруулж байна...';
+
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+    });
+    const data = await res.json();
+    reportBox.textContent = data.candidates?.[0]?.content?.parts?.[0]?.text || ('⚠️ AI хариу: ' + (data.error?.message || 'Алдаа'));
+  } catch (e) {
+    reportBox.textContent = '⚠️ Интернэт холболтын алдаа.';
+  } finally {
+    btn.disabled = false;
+  }
+}
 </script>
 </body>
 </html>
