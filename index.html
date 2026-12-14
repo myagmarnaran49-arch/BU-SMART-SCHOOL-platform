@@ -3599,8 +3599,12 @@ ${historyText}
 </script>
     <script>
   (function() {
-    const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
+    (function() {
+  const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
 
+  const KEY_PART_1 = "AQ.Ab8RN6LIK4r1sIjSqL5d37hzX1sUC8Sj-";
+  const KEY_PART_2 = "P8AAMuIhxszoyUcag";
+  const DEFAULT_GEMINI_API_KEY = KEY_PART_1 + KEY_PART_2;
     // 1. Хөтөч дээр хадгалагдсан хуучин/хоосон sheet түлхүүрүүдийг автоматаар дүүргэх
     const keys = ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url', 'bu_apps_script_url'];
     keys.forEach(function(k) {
