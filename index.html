@@ -4826,7 +4826,7 @@ function updateStandaloneChart() {
 })();
 </script>
    <!-- ===================================================================== -->
-<!-- НЭГДСЭН ГРАФИК & ДҮГНЭЛТИЙГ БАГШ ҮЕД СЭРГЭЭХ, СУРАГЧААС НУУХ          -->
+<!-- СУРАГЧААС 100% НУУХ & БАГШ ҮЕД 4 ТОВЧИЙГ НЭГ ЭГНЭЭНД БАЙРЛУУЛАХ       -->
 <!-- ===================================================================== -->
 <style id="hideTeacherPanelsStyle">
   body.bu-is-student #btnOpenStandaloneChart,
@@ -4842,69 +4842,87 @@ function updateStandaloneChart() {
 
 <script>
 (function() {
-  function detectStudentMode() {
-    // 1. Сурагчийн хуудас/хэсэг дэлгэц дээр ил байгаа эсэх
-    const studentView = document.querySelector('#studentView, #studentDashboard, #studentPanel, #studentLoginView');
-    if (studentView && !studentView.classList.contains('hidden') && studentView.offsetParent !== null) {
-      return true;
-    }
+  function isStudentScreen() {
+    // 1. Зүүн дээд буланд "Сурагч:" гэсэн төлөв харагдаж байвал 100% СУРАГЧ мөн
+    const topText = (document.body.innerText || '').slice(0, 600);
+    if (topText.includes('Сурагч:')) return true;
 
-    // 2. Нэвтрэх цонх ил байгаа эсэх
+    // 2. Нэвтрэх дэлгэц ил байвал сурагч/зочин горим
     const gate = document.getElementById('authGateView');
     if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) {
       return true;
     }
 
-    // 3. Зөвхөн сурагчид харагддаг товч/хэсэг ил байгаа эсэх (жишээ нь "Уншиж эхлэх", "Шалгалт өгөх" гэх мэт багшийн удирдлагагүй үе)
-    const bodyText = document.body.innerText || '';
-    const isTeacherScreen =
-      bodyText.includes('Багшийн') &&
-      (bodyText.includes('Шинэ эх') ||
-       bodyText.includes('Устгах') ||
-       bodyText.includes('CSV') ||
-       bodyText.includes('Excel') ||
-       bodyText.includes('Тохиргоо') ||
-       bodyText.includes('Нууц үг'));
-
-    return !isTeacherScreen;
+    return false;
   }
 
-  function tagBannerAndButtons() {
-    const isStudent = detectStudentMode();
+  function updateTeacherBannerAndButtons() {
+    const isStudent = isStudentScreen();
 
     // Доод талын "Багшийн анализ ба тайлан" самбарыг олох
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node.nodeValue && node.nodeValue.includes('Багшийн анализ ба тайлан')) {
-        let el = node.parentElement;
-        for (let step = 0; step < 5 && el && el !== document.body; step++) {
-          const cls = typeof el.className === 'string' ? el.className : '';
-          if (cls.includes('fixed') || cls.includes('sticky') || cls.includes('shadow') || cls.includes('border') || cls.includes('rounded')) {
-            if (el.textContent.includes('4 Алхамт анализ') || el.textContent.includes('Сарын эцсийн AI Анализ')) {
-              el.classList.add('bu-teacher-analysis-banner');
-              break;
+    let bannerEl = document.querySelector('.bu-teacher-analysis-banner');
+    if (!bannerEl) {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.includes('Багшийн анализ ба тайлан')) {
+          let el = node.parentElement;
+          for (let step = 0; step < 5 && el && el !== document.body; step++) {
+            const cls = typeof el.className === 'string' ? el.className : '';
+            if (cls.includes('fixed') || cls.includes('sticky') || cls.includes('shadow') || cls.includes('border') || cls.includes('rounded')) {
+              if (el.textContent.includes('4 Алхамт анализ') || el.textContent.includes('Сарын эцсийн AI Анализ')) {
+                el.classList.add('bu-teacher-analysis-banner');
+                bannerEl = el;
+                break;
+              }
             }
+            el = el.parentElement;
           }
-          el = el.parentElement;
+          if (bannerEl) break;
         }
       }
     }
 
     if (isStudent) {
       document.body.classList.add('bu-is-student');
-    } else {
-      document.body.classList.remove('bu-is-student');
-      // Багш үед Нэгдсэн График болон Багшийн дүгнэлт 2 товчийг заавал ил гаргах
-      const chartBtn = document.getElementById('btnOpenStandaloneChart');
-      const noteBtn = document.getElementById('btnOpenTeacherNote');
-      if (chartBtn) chartBtn.style.display = 'inline-flex';
-      if (noteBtn) noteBtn.style.display = 'inline-flex';
+      return;
     }
+
+    // БАГШИЙН ГОРИМ: Нуух классыг авч, 2 товчийг доод самбарын товчнуудын хажууд байрлуулна
+    document.body.classList.remove('bu-is-student');
+
+    const chartBtn = document.getElementById('btnOpenStandaloneChart');
+    const noteBtn = document.getElementById('btnOpenTeacherNote');
+
+    if (bannerEl) {
+      // Самбар доторх "4 Алхамт анализ" товчны эцэг хайрцгийг олж хажууд нь оруулна
+      const buttons = bannerEl.querySelectorAll('button');
+      let btnGroup = null;
+      for (let i = 0; i < buttons.length; i++) {
+        if (buttons[i].textContent.includes('4 Алхамт анализ') || buttons[i].textContent.includes('Сарын эцсийн AI Анализ')) {
+          btnGroup = buttons[i].parentElement;
+          break;
+        }
+      }
+
+      if (btnGroup) {
+        if (chartBtn && chartBtn.parentElement !== btnGroup) {
+          chartBtn.style.cssText = 'padding:10px 16px; border-radius:14px; background:linear-gradient(to right, #059669, #10b981); color:#ffffff; font-weight:800; font-size:13px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(5,150,105,0.25);';
+          btnGroup.insertBefore(chartBtn, btnGroup.firstChild);
+        }
+        if (noteBtn && noteBtn.parentElement !== btnGroup) {
+          noteBtn.style.cssText = 'padding:10px 16px; border-radius:14px; background:linear-gradient(to right, #d97706, #ea580c); color:#ffffff; font-weight:800; font-size:13px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(217,119,6,0.25);';
+          btnGroup.insertBefore(noteBtn, btnGroup.firstChild);
+        }
+      }
+    }
+
+    if (chartBtn) chartBtn.style.display = 'inline-flex';
+    if (noteBtn) noteBtn.style.display = 'inline-flex';
   }
 
-  tagBannerAndButtons();
-  setInterval(tagBannerAndButtons, 300);
+  updateTeacherBannerAndButtons();
+  setInterval(updateTeacherBannerAndButtons, 300);
 })();
 </script>
 </body>
