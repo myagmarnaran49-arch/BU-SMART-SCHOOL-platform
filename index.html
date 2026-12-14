@@ -4825,5 +4825,69 @@ function updateStandaloneChart() {
   document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН ТОВЧУУДЫГ ЗӨВХӨН БАГШ НЭВТЭРСЭН ҮЕД ХАРУУЛАХ (СУРАГЧААС НУУХ)  -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  const TEACHER_ONLY_IDS = [
+    'btnOpenStandaloneChart',
+    'btnOpenTeacherNote',
+    'floatingMonthlyAnalysisBtn'
+  ];
+
+  function isTeacherActive() {
+    // 1. Нэвтрэх дэлгэц (authGateView) харагдаж байвал хэн ч нэвтрээгүй тул нууна
+    const gate = document.getElementById('authGateView');
+    if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) {
+      return false;
+    }
+
+    // 2. Хөтөч дээр хадгалагдсан эрх (role)-ийг шалгах
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = (localStorage.key(i) || '').toLowerCase();
+        const v = (localStorage.getItem(localStorage.key(i)) || '').toLowerCase();
+        if (k.includes('role') || k.includes('user') || k.includes('auth') || k.includes('mode')) {
+          if (v.includes('student') || v.includes('сурагч')) return false;
+          if (v.includes('teacher') || v.includes('багш')) return true;
+        }
+      }
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = (sessionStorage.key(i) || '').toLowerCase();
+        const v = (sessionStorage.getItem(sessionStorage.key(i)) || '').toLowerCase();
+        if (k.includes('role') || k.includes('user') || k.includes('auth') || k.includes('mode')) {
+          if (v.includes('student') || v.includes('сурагч')) return false;
+          if (v.includes('teacher') || v.includes('багш')) return true;
+        }
+      }
+    } catch (e) {}
+
+    // 3. Дэлгэц дээрх Багшийн цэс/самбар идэвхтэй харагдаж байгаа эсэхийг шалгах
+    const teacherHints = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
+    for (let i = 0; i < teacherHints.length; i++) {
+      const el = teacherHints[i];
+      if (el.id === 'teacherNoteModal' || el.id === 'teacherNoteWrapper') continue;
+      if (!el.classList.contains('hidden') && el.offsetParent !== null) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function syncTeacherButtonsVisibility() {
+    const show = isTeacherActive();
+    TEACHER_ONLY_IDS.forEach(function(id) {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.style.display = show ? 'inline-flex' : 'none';
+      }
+    });
+  }
+
+  setInterval(syncTeacherButtonsVisibility, 400);
+})();
+</script>
 </body>
 </html>
