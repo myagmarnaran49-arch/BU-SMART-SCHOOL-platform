@@ -4663,38 +4663,31 @@ function updateStandaloneChart() {
   });
 }
 </script>
-    <!-- ===================================================================== -->
-<!-- 4 ТОВЧИЙГ БАГШИЙН ХЭСГИЙН ДҮНГИЙН ХҮСНЭГТИЙН ДЭЭР БАЙРЛУУЛАХ КОД       -->
+   <!-- ===================================================================== -->
+<!-- 4 ТОВЧИЙГ "ТЭРГҮҮЛЭГЧ СУРАГЧИД" ХЭСГИЙН ЯГ ДООР БАЙРЛУУЛАХ КОД         -->
 <!-- ===================================================================== -->
 <script>
 (function() {
-  function findScoresAnchor() {
-    // 1. Дүнгийн хүснэгт (table) болон багшийн удирдлагын хэсгийг хайх
-    const tables = Array.from(document.querySelectorAll('table'));
-    for (let i = 0; i < tables.length; i++) {
-      const tbl = tables[i];
-      if (tbl.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
-      if (tbl.offsetParent === null) continue;
-      const txt = tbl.innerText || '';
-      if (txt.includes('Сурагч') || txt.includes('Анги') || txt.includes('Ойлголт') || txt.includes('Хурд') || txt.includes('Огноо')) {
-        return tbl.parentElement || tbl;
-      }
-    }
-
-    // 2. Хэрэв хүснэгт хараахан үүсээгүй (0 дүнтэй) бол "Дүнгийн" гэсэн гарчгийг олох
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div'));
-    for (let i = 0; i < headings.length; i++) {
-      const el = headings[i];
-      if (el.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
-      if (el.offsetParent === null || el.children.length > 3) continue;
+  function findLeaderboardBlock() {
+    const candidates = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, section'));
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (el.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal, #teacherToolsDock')) continue;
+      if (el.offsetParent === null) continue;
       const t = (el.textContent || '').trim();
       if (
-        t === 'Сурагчдын дүнгийн жагсаалт' ||
-        t === 'Сурагчдын гүйцэтгэл' ||
-        t === 'Нэгдсэн дүнгийн хүснэгт' ||
-        t.includes('Сурагчдын дүн')
+        (t === 'Тэргүүлэгч сурагчид' ||
+         t === 'Шилдэг сурагчид' ||
+         t.startsWith('Тэргүүлэгч сурагчид') ||
+         t.startsWith('🏆 Тэргүүлэгч')) &&
+        el.children.length <= 2
       ) {
-        return el;
+        // Тэргүүлэгч сурагчдын бүтэн картыг (parent container) олох
+        const card = el.closest('.rounded-2xl, .rounded-3xl, .bg-white, section, .card') || el.parentElement;
+        if (card && card !== document.body && card.offsetHeight < 900) {
+          return card;
+        }
+        return el.parentElement || el;
       }
     }
     return null;
@@ -4726,15 +4719,15 @@ function updateStandaloneChart() {
     return found;
   }
 
-  function placeButtonsAboveScores() {
+  function placeButtonsBelowLeaderboard() {
     const buttons = findFourButtons();
     if (buttons.length === 0) return;
 
-    const anchor = findScoresAnchor();
+    const lbBlock = findLeaderboardBlock();
     let dock = document.getElementById('teacherToolsDock');
 
-    // Багшийн дүнгийн хэсэг харагдахгүй (нүүр хуудас эсвэл сурагчийн хэсэг) үед нууна
-    if (!anchor) {
+    // Багшийн хэсэг харагдахгүй (нүүр хуудас эсвэл сурагчийн дэлгэц) үед нууна
+    if (!lbBlock) {
       if (dock) dock.style.display = 'none';
       buttons.forEach(function(item) {
         item.btn.style.display = 'none';
@@ -4742,25 +4735,29 @@ function updateStandaloneChart() {
       return;
     }
 
-    // Дүнгийн хүснэгтийн яг дээд талд самбар үүсгэх
     if (!dock) {
       dock = document.createElement('div');
       dock.id = 'teacherToolsDock';
       dock.className = 'no-print';
-      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 16px; margin-bottom:14px; border-radius:18px; background:#f8fafc; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(15,23,42,0.04);';
+      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; margin-top:16px; margin-bottom:16px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; box-shadow:0 4px 14px rgba(15,23,42,0.05);';
 
-      const title = document.createElement('span');
-      title.textContent = '📊 Багшийн анализ ба тайлан:';
-      title.style.cssText = 'font-size:12px; font-weight:800; color:#334155; margin-right:4px;';
-      dock.appendChild(title);
+      const header = document.createElement('div');
+      header.innerHTML = '<div style="font-size:14px; font-weight:800; color:#0f172a;">📊 Багшийн анализ ба тайлан</div><div style="font-size:11px; color:#64748b;">4 алхамт задлан шинжилгээ, нэгдсэн график болон багшийн дүгнэлт</div>';
+      dock.appendChild(header);
+
+      const btnRow = document.createElement('div');
+      btnRow.id = 'teacherToolsBtnRow';
+      btnRow.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px;';
+      dock.appendChild(btnRow);
     }
 
     dock.style.display = 'flex';
-    if (anchor.parentNode && dock.nextSibling !== anchor) {
-      anchor.parentNode.insertBefore(dock, anchor);
+    // Тэргүүлэгч сурагчдын блокын ЯГ ДООР байрлуулах
+    if (lbBlock.parentNode && lbBlock.nextSibling !== dock) {
+      lbBlock.parentNode.insertBefore(dock, lbBlock.nextSibling);
     }
 
-    // 4 товчийг зүүн доод булангаас салгаж самбар дотор зэрэгцүүлэх
+    const btnRow = document.getElementById('teacherToolsBtnRow') || dock;
     buttons.forEach(function(item) {
       const b = item.btn;
       b.style.position = 'static';
@@ -4771,7 +4768,7 @@ function updateStandaloneChart() {
       b.style.display = 'inline-flex';
       b.style.alignItems = 'center';
       b.style.gap = '6px';
-      b.style.padding = '9px 15px';
+      b.style.padding = '10px 16px';
       b.style.borderRadius = '12px';
       b.style.fontSize = '12px';
       b.style.fontWeight = '800';
@@ -4780,14 +4777,14 @@ function updateStandaloneChart() {
       b.style.border = 'none';
       b.style.cursor = 'pointer';
       b.style.boxShadow = '0 4px 10px rgba(15,23,42,0.12)';
-      if (b.parentNode !== dock) {
-        dock.appendChild(b);
+      if (b.parentNode !== btnRow) {
+        btnRow.appendChild(b);
       }
     });
   }
 
-  setInterval(placeButtonsAboveScores, 400);
-  document.addEventListener('DOMContentLoaded', placeButtonsAboveScores);
+  setInterval(placeButtonsBelowLeaderboard, 400);
+  document.addEventListener('DOMContentLoaded', placeButtonsBelowLeaderboard);
 })();
 </script>
 </body>
