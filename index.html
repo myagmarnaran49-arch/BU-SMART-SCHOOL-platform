@@ -3599,17 +3599,34 @@ ${historyText}
 </script>
     <script>
   (function() {
-    // ЭНД ӨӨРИЙН БҮТЭН WEB APP URL ХАЯГИЙГ ХУУЛЖ ТАВИНА УУ:
-    const GLOBAL_SHEET_URL = https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec;
+    const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
 
-    if (GLOBAL_SHEET_URL && !GLOBAL_SHEET_URL.includes("...")) {
-      const keys = ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url'];
-      keys.forEach(k => {
-        if (!localStorage.getItem(k)) {
-          localStorage.setItem(k, GLOBAL_SHEET_URL);
+    // 1. Хөтөч дээр хадгалагдсан хуучин/хоосон sheet түлхүүрүүдийг автоматаар дүүргэх
+    const keys = ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url', 'bu_apps_script_url'];
+    keys.forEach(function(k) {
+      if (!localStorage.getItem(k)) {
+        localStorage.setItem(k, GLOBAL_SHEET_URL);
+      }
+    });
+
+    // 2. Хэрэв оролтын нүд (input) байвал утгыг нь автоматаар суулгах
+    setTimeout(function() {
+      document.querySelectorAll('input').forEach(function(inp) {
+        if ((inp.placeholder && inp.placeholder.includes('script.google.com')) || (inp.id && inp.id.toLowerCase().includes('sheet'))) {
+          if (!inp.value) inp.value = GLOBAL_SHEET_URL;
         }
       });
-    }
+    }, 500);
+
+    // 3. Мэдэгдлийн цонхыг (toast) AI товчны дээгүүр гаргаж харагдуулах
+    setInterval(function() {
+      document.querySelectorAll('div').forEach(function(el) {
+        if (el.textContent && el.textContent.includes('Google Sheet') && el.classList.contains('fixed')) {
+          el.style.bottom = '85px';
+          el.style.zIndex = '9999';
+        }
+      });
+    }, 200);
   })();
 </script>
 </body>
