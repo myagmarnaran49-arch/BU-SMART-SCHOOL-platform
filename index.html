@@ -3901,5 +3901,111 @@ async function runMonthlyClassAnalysis() {
   }
 }
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН ДҮГНЭЛТ & ТЭМДЭГЛЭЛ (ТУСДАА БИЕ ДААСАН ЦОНХ - 100% АЮУЛГҮЙ)     -->
+<!-- ===================================================================== -->
+<div id="teacherNoteModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
+  <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg font-bold">✍️</span>
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Багшийн дүгнэлт ба зөвлөмж</h2>
+          <p class="text-xs text-slate-500">Анги, сурагч эсвэл сарын эцсийн дүгнэлтээ бичиж хадгалах</p>
+        </div>
+      </div>
+      <button type="button" onclick="document.getElementById('teacherNoteModal').style.display='none'" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-extrabold text-slate-700 mb-1">Анги / Төрөл:</label>
+        <select id="tnGradeSelect" onchange="loadSeparateTeacherNote()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
+          <option value="all">Нийт ангиуд</option>
+          <option value="3">3-р анги</option>
+          <option value="8">8-р анги</option>
+          <option value="12">12-р анги</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-extrabold text-slate-700 mb-1">Тайлант сар:</label>
+        <input type="month" id="tnMonthInput" onchange="loadSeparateTeacherNote()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-extrabold text-slate-700 mb-1">Багшийн дүгнэлт:</label>
+      <textarea id="tnTextarea" rows="6" placeholder="Сурагчдын ахиц дэвшил, анхаарах зүйлс болон цаашид авах арга хэмжээгээ энд бичнэ үү..." class="w-full rounded-2xl border border-slate-300 bg-amber-50/40 p-3.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <span id="tnStatusText" class="text-xs font-bold text-emerald-700"></span>
+      <button type="button" onclick="saveSeparateTeacherNote()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md cursor-pointer transition">
+        💾 Дүгнэлт хадгалах
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function initTeacherNoteButton() {
+    if (document.getElementById('btnOpenTeacherNote')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btnOpenTeacherNote';
+    btn.type = 'button';
+    btn.textContent = '✍️ Багшийн дүгнэлт';
+    btn.style.cssText = 'position:fixed; bottom:74px; left:24px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #d97706, #ea580c); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(217,119,6,0.35); border:none; cursor:pointer;';
+    btn.onclick = function() {
+      const m = document.getElementById('teacherNoteModal');
+      if (!m) return;
+      m.style.display = 'flex';
+      const inp = document.getElementById('tnMonthInput');
+      if (inp && !inp.value) {
+        const d = new Date();
+        inp.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      }
+      loadSeparateTeacherNote();
+    };
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTeacherNoteButton);
+  } else {
+    initTeacherNoteButton();
+  }
+  setInterval(initTeacherNoteButton, 1500);
+})();
+
+function loadSeparateTeacherNote() {
+  const g = document.getElementById('tnGradeSelect').value;
+  const m = document.getElementById('tnMonthInput').value;
+  const saved = localStorage.getItem('bu_tn_sep_' + g + '_' + m) || '';
+  document.getElementById('tnTextarea').value = saved;
+  document.getElementById('tnStatusText').textContent = saved ? '✅ Өмнө хадгалсан дүгнэлт ачаалагдлаа' : '';
+}
+
+async function saveSeparateTeacherNote() {
+  const g = document.getElementById('tnGradeSelect').value;
+  const m = document.getElementById('tnMonthInput').value;
+  const text = document.getElementById('tnTextarea').value.trim();
+  localStorage.setItem('bu_tn_sep_' + g + '_' + m, text);
+
+  const time = new Date().toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('tnStatusText').textContent = text ? ('✅ Хадгалагдлаа (' + time + ')') : '🗑️ Цэвэрлэгдлээ';
+
+  const sheetUrl = localStorage.getItem('bu_google_sheet_url') || '';
+  if (sheetUrl && text) {
+    try {
+      await fetch(sheetUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'saveTeacherNote', grade: g, month: m, note: text })
+      });
+    } catch (e) {}
+  }
+}
+</script>
 </body>
 </html>
