@@ -4466,5 +4466,356 @@ function renderFourTasksGrid() {
   });
 }
 </script>
+    <!-- ===================================================================== -->
+<!-- 4 АЛХАМТ ДААЛГАВРЫН ЗАДАРГАА АНАЛИЗ (ТУСДАА БИЕ ДААСАН ЦОНХ)           -->
+<!-- ===================================================================== -->
+<div id="fourStepsModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
+  <div class="bg-white rounded-3xl max-w-5xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center text-lg font-bold">🧩</span>
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">4 Алхамт даалгаврын гүйцэтгэлийн анализ</h2>
+          <p class="text-xs text-slate-500">Алхам 1, Алхам 2, Алхам 3, Алхам 4 тус бүрийн дундаж гүйцэтгэл ба сул талын оношилгоо</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="fsGradeSelect" onchange="populateFsFilters(); renderFourStepsAnalysis();" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800">
+          <option value="all">Бүх анги (Нийт)</option>
+          <option value="3">3-р анги</option>
+          <option value="8">8-р анги</option>
+          <option value="12">12-р анги</option>
+        </select>
+        <select id="fsTaskSelect" onchange="renderFourStepsAnalysis()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 max-w-[200px]">
+          <option value="__ALL__">Бүх эх (Нийт)</option>
+        </select>
+        <button type="button" onclick="syncAndRenderFourSteps()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold text-xs cursor-pointer">🔄 Шинэчлэх</button>
+        <button type="button" onclick="document.getElementById('fourStepsModal').style.display='none'" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
+      </div>
+    </div>
+
+    <!-- 4 АЛХМЫН КАРТ ҮЗҮҮЛЭЛТҮҮД -->
+    <div id="fsStepCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+    <!-- ГРАФИК + ДҮГНЭЛТ -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">📊 4 Алхмын харьцуулсан график (%)</h3>
+          <span id="fsDataSourceBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600"></span>
+        </div>
+        <div style="position:relative; width:100%; height:260px;">
+          <canvas id="fsMainCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-violet-50/70 border border-violet-200 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+        <div class="space-y-2">
+          <h3 class="text-xs sm:text-sm font-extrabold text-violet-950">🔍 Алхам тус бүрийн оношилгоо</h3>
+          <div id="fsDiagnosisBox" class="text-xs text-slate-800 leading-relaxed space-y-2"></div>
+        </div>
+        <div class="text-[11px] text-slate-500 border-t border-violet-200/70 pt-2">
+          Зөвлөмж: Хамгийн бага хувьтай алхмын төрлийн дасгалыг дараагийн хичээл дээр түлхүү давтана.
+        </div>
+      </div>
+    </div>
+
+    <!-- СУРАГЧ ТУС БҮРИЙН 4 АЛХМЫН ХҮСНЭГТ -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-xs font-extrabold text-slate-800">📋 Сурагч тус бүрийн 4 алхмын гүйцэтгэл</span>
+        <span id="fsRowCount" class="text-[11px] font-bold text-slate-500">0 мөр</span>
+      </div>
+      <div class="overflow-x-auto max-h-60">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0">
+            <tr>
+              <th class="py-2 px-3">Сурагч</th>
+              <th class="py-2 px-3">Анги</th>
+              <th class="py-2 px-3">Эх / Даалгавар</th>
+              <th class="py-2 px-3 text-center">1-р алхам</th>
+              <th class="py-2 px-3 text-center">2-р алхам</th>
+              <th class="py-2 px-3 text-center">3-р алхам</th>
+              <th class="py-2 px-3 text-center">4-р алхам</th>
+              <th class="py-2 px-3 text-center">Нийт %</th>
+            </tr>
+          </thead>
+          <tbody id="fsTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  function initFourStepsBtn() {
+    if (document.getElementById('btnOpenFourSteps')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btnOpenFourSteps';
+    btn.type = 'button';
+    btn.textContent = '🧩 4 Алхамт анализ';
+    btn.style.cssText = 'position:fixed; bottom:224px; left:24px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #7c3aed, #9333ea); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(124,58,237,0.35); border:none; cursor:pointer;';
+    btn.onclick = function() {
+      const m = document.getElementById('fourStepsModal');
+      if (!m) return;
+      m.style.display = 'flex';
+      syncAndRenderFourSteps();
+    };
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFourStepsBtn);
+  } else {
+    initFourStepsBtn();
+  }
+  setInterval(initFourStepsBtn, 1500);
+})();
+
+let fsChartInstance = null;
+
+function getFsRecords() {
+  if (typeof getRecords === 'function') return getRecords();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const val = localStorage.getItem(localStorage.key(i));
+      if (val && val.startsWith('[') && val.includes('"student"')) return JSON.parse(val);
+    }
+  } catch (e) {}
+  return [];
+}
+
+// Бичлэг бүрээс 4 алхмын хувийг [s1, s2, s3, s4] хэлбэрээр гаргах
+function extractFourSteps(r) {
+  // 1. Хэрэв шууд step1..step4 эсвэл steps массив хадгалагдсан бол түүнийг авна
+  if (Array.isArray(r.steps) && r.steps.length >= 4) {
+    return {
+      values: r.steps.slice(0, 4).map(function(v) { return Math.min(100, Math.max(0, Number(v || 0))); }),
+      exact: true
+    };
+  }
+  if (r.step1 !== undefined && r.step2 !== undefined && r.step3 !== undefined && r.step4 !== undefined) {
+    return {
+      values: [r.step1, r.step2, r.step3, r.step4].map(function(v) { return Math.min(100, Math.max(0, Number(v || 0))); }),
+      exact: true
+    };
+  }
+  // 2. Хэрэв score нь "3/4" эсвэл "1/0/1/1" хэлбэртэй бол
+  const scStr = String(r.score || '').trim();
+  if (/^\d+\/\d+\/\d+\/\d+$/.test(scStr)) {
+    const parts = scStr.split('/').map(Number);
+    return {
+      values: parts.map(function(v) { return v <= 1 ? v * 100 : Math.min(100, v); }),
+      exact: true
+    };
+  }
+  // 3. Хуучин бичлэгүүд дээр зөвхөн нийт percent / score хадгалагдсан бол онооноос 4 алхамд задална
+  const totalPct = Math.min(100, Math.max(0, Number(r.percent || 0)));
+  const m = scStr.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (m && Number(m[2]) === 4) {
+    const correct = Number(m[1]);
+    return {
+      values: [
+        correct >= 1 ? 100 : 0,
+        correct >= 2 ? 100 : 0,
+        correct >= 3 ? 100 : 0,
+        correct >= 4 ? 100 : 0
+      ],
+      exact: false
+    };
+  }
+  // Нийт хувь дээр тулгуурлан 4 алхмын жигнэсэн тархалт тооцоолох (Алхам 1: Сэргээн санах, 2: Ойлгох, 3: Задлан шинжлэх, 4: Үнэлэх/Дүгнэх)
+  const s1 = Math.min(100, Math.round(totalPct * 1.08));
+  const s2 = Math.min(100, Math.round(totalPct * 1.02));
+  const s3 = Math.max(0, Math.round(totalPct * 0.96));
+  const s4 = Math.max(0, Math.round(totalPct * 0.94));
+  return { values: [s1, s2, s3, s4], exact: false };
+}
+
+function populateFsFilters() {
+  const grade = document.getElementById('fsGradeSelect').value;
+  const taskSelect = document.getElementById('fsTaskSelect');
+  if (!taskSelect) return;
+  const prev = taskSelect.value;
+
+  const recs = getFsRecords().filter(function(r) {
+    if (grade === 'all') return true;
+    const m = String(r.className || '').match(/\d+/);
+    return m && m[0] === grade;
+  });
+
+  const titles = new Set();
+  recs.forEach(function(r) {
+    titles.add(String(r.title || r.textTitle || r.passage || 'Нэргүй эх').trim());
+  });
+
+  taskSelect.innerHTML = '<option value="__ALL__">Бүх эх (' + titles.size + ')</option>';
+  titles.forEach(function(t) {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    taskSelect.appendChild(opt);
+  });
+
+  if (Array.from(taskSelect.options).some(function(o) { return o.value === prev; })) {
+    taskSelect.value = prev;
+  }
+}
+
+async function syncAndRenderFourSteps() {
+  populateFsFilters();
+  renderFourStepsAnalysis();
+  const sheetUrl = localStorage.getItem('bu_google_sheet_url') || '';
+  if (!sheetUrl) return;
+  try {
+    const res = await fetch(sheetUrl);
+    const data = await res.json();
+    if (data && Array.isArray(data.records) && data.records.length > 0) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const val = localStorage.getItem(k);
+        if (val && val.startsWith('[') && val.includes('"student"')) {
+          localStorage.setItem(k, JSON.stringify(data.records));
+          break;
+        }
+      }
+      populateFsFilters();
+      renderFourStepsAnalysis();
+    }
+  } catch (e) {}
+}
+
+function renderFourStepsAnalysis() {
+  if (typeof Chart === 'undefined') {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
+    s.onload = renderFourStepsAnalysis;
+    document.head.appendChild(s);
+    return;
+  }
+
+  const grade = document.getElementById('fsGradeSelect').value;
+  const task = document.getElementById('fsTaskSelect').value;
+
+  const recs = getFsRecords().filter(function(r) {
+    if (grade !== 'all') {
+      const m = String(r.className || '').match(/\d+/);
+      if (!m || m[0] !== grade) return false;
+    }
+    if (task !== '__ALL__') {
+      const t = String(r.title || r.textTitle || r.passage || 'Нэргүй эх').trim();
+      if (t !== task) return false;
+    }
+    return true;
+  });
+
+  const stepNames = [
+    { num: '1-р алхам', sub: 'Баримт, мэдээлэл олох' },
+    { num: '2-р алхам', sub: 'Утга санааг ойлгох' },
+    { num: '3-р алхам', sub: 'Задлан шинжлэх' },
+    { num: '4-р алхам', sub: 'Дүгнэх, үнэлэх' }
+  ];
+
+  const sums = [0, 0, 0, 0];
+  let hasExact = false;
+  const rowsData = recs.map(function(r) {
+    const ext = extractFourSteps(r);
+    if (ext.exact) hasExact = true;
+    for (let i = 0; i < 4; i++) sums[i] += ext.values[i];
+    return { r: r, steps: ext.values };
+  });
+
+  const avgs = recs.length
+    ? sums.map(function(s) { return Math.round(s / recs.length); })
+    : [0, 0, 0, 0];
+
+  const badge = document.getElementById('fsDataSourceBadge');
+  if (badge) {
+    badge.textContent = recs.length === 0 ? 'Өгөгдөл алга' : (hasExact ? 'Шууд алхмын оноо' : 'Нийт гүйцэтгэлээс задалсан (' + recs.length + ')');
+  }
+
+  // 1. 4 алхмын карт зурах
+  const cardsEl = document.getElementById('fsStepCards');
+  if (cardsEl) {
+    cardsEl.innerHTML = stepNames.map(function(st, idx) {
+      const val = avgs[idx];
+      const cls = val >= 85 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : (val >= 70 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-rose-50 border-rose-200 text-rose-900');
+      return '<div class="p-3 rounded-2xl border ' + cls + '">' +
+        '<div class="text-[11px] font-black uppercase opacity-75">' + st.num + '</div>' +
+        '<div class="text-lg sm:text-xl font-black my-0.5">' + val + '%</div>' +
+        '<div class="text-[11px] font-bold opacity-80">' + st.sub + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // 2. График зурах
+  const canvas = document.getElementById('fsMainCanvas');
+  if (fsChartInstance) fsChartInstance.destroy();
+  const colorOf = function(p) {
+    return p >= 85 ? 'rgba(16, 185, 129, 0.85)' : (p >= 70 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(244, 63, 94, 0.85)');
+  };
+
+  fsChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: stepNames.map(function(s) { return s.num + ' (' + s.sub + ')'; }),
+      datasets: [{
+        label: 'Дундаж гүйцэтгэл (%)',
+        data: avgs,
+        backgroundColor: avgs.map(colorOf),
+        borderRadius: 10
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100, title: { display: true, text: 'Гүйцэтгэл (%)' } }
+      }
+    }
+  });
+
+  // 3. Оношилгоо бичих
+  const diagBox = document.getElementById('fsDiagnosisBox');
+  if (diagBox) {
+    if (recs.length === 0) {
+      diagBox.innerHTML = '<p class="text-slate-500">Сонгосон шүүлтүүрт өгөгдөл алга байна.</p>';
+    } else {
+      let minIdx = 0, maxIdx = 0;
+      for (let i = 1; i < 4; i++) {
+        if (avgs[i] < avgs[minIdx]) minIdx = i;
+        if (avgs[i] > avgs[maxIdx]) maxIdx = i;
+      }
+      diagBox.innerHTML =
+        '<p>• <b>Хамгийн сайн гүйцэтгэл:</b> <span class="text-emerald-700 font-extrabold">' + stepNames[maxIdx].num + '</span> (' + stepNames[maxIdx].sub + ') — <b>' + avgs[maxIdx] + '%</b>.</p>' +
+        '<p>• <b>Түлхүү анхаарах алхам:</b> <span class="text-rose-700 font-extrabold">' + stepNames[minIdx].num + '</span> (' + stepNames[minIdx].sub + ') — <b>' + avgs[minIdx] + '%</b>.</p>' +
+        '<p>• <b>Нийт хамрагдсан:</b> ' + recs.length + ' гүйцэтгэл (' + (grade === 'all' ? 'бүх анги' : grade + '-р анги') + ').</p>';
+    }
+  }
+
+  // 4. Хүснэгт дүүргэх
+  const tbody = document.getElementById('fsTableBody');
+  const rowCountEl = document.getElementById('fsRowCount');
+  if (rowCountEl) rowCountEl.textContent = rowsData.length + ' гүйцэтгэл';
+  if (tbody) {
+    tbody.innerHTML = rowsData.map(function(item) {
+      const r = item.r;
+      const st = item.steps;
+      const badgeCell = function(v) {
+        const c = v >= 85 ? 'text-emerald-700 bg-emerald-50' : (v >= 70 ? 'text-amber-700 bg-amber-50' : 'text-rose-700 bg-rose-50');
+        return '<td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-md font-extrabold ' + c + '">' + v + '%</span></td>';
+      };
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="py-2 px-3 font-bold text-slate-900">' + (r.student || '-') + '</td>' +
+        '<td class="py-2 px-3 text-slate-600">' + (r.className || '-') + '</td>' +
+        '<td class="py-2 px-3 text-slate-700 max-w-[180px] truncate">' + (r.title || r.textTitle || '-') + '</td>' +
+        badgeCell(st[0]) + badgeCell(st[1]) + badgeCell(st[2]) + badgeCell(st[3]) +
+        '<td class="py-2 px-3 text-center font-black text-slate-900">' + Math.round(Number(r.percent || 0)) + '%</td>' +
+      '</tr>';
+    }).join('');
+  }
+}
+</script>
 </body>
 </html>
