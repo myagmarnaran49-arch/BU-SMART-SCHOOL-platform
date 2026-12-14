@@ -4664,32 +4664,62 @@ function updateStandaloneChart() {
 }
 </script>
    <!-- ===================================================================== -->
-<!-- 4 ТОВЧИЙГ "ТЭРГҮҮЛЭГЧ СУРАГЧИД" ХЭСГИЙН ЯГ ДООР БАЙРЛУУЛАХ КОД         -->
+<!-- 4 ТОВЧИЙГ "ТЭРГҮҮЛЭГЧ СУРАГЧИД" ХЭСГИЙН ДООР БАЙРЛУУЛАХ (АЛГА БОЛОХГҮЙ) -->
 <!-- ===================================================================== -->
 <script>
 (function() {
-  function findLeaderboardBlock() {
-    const candidates = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, section'));
-    for (let i = 0; i < candidates.length; i++) {
-      const el = candidates[i];
+  function isPublicOrStudentScreen() {
+    const bodyText = document.body ? document.body.innerText : '';
+    // Нүүр хуудасны нэвтрэх цонх ил байгаа эсэх
+    if (
+      bodyText.includes('Ангийн сурагчдын нууц кодоор нэвтрэх хамгаалалттай') ||
+      bodyText.includes('Шинэ эх болон дүнгийн мэдээлэл онлайнаар синхрончлогдоно')
+    ) {
+      return true;
+    }
+    // Багшийн дүнгийн хүснэгт байхгүй бөгөөд сурагчийн уншлагын хэсэг ил байгаа эсэх
+    const hasTeacherSigns =
+      bodyText.includes('Тэргүүлэгч') ||
+      bodyText.includes('дүнгийн') ||
+      bodyText.includes('Дүнгийн') ||
+      bodyText.includes('Excel') ||
+      bodyText.includes('CSV') ||
+      bodyText.includes('Багш');
+    return !hasTeacherSigns;
+  }
+
+  function findTargetAnchor() {
+    // 1. Эхлээд "Тэргүүлэгч сурагчид" эсвэл "Тэргүүлэгч" хэсгийг хайх
+    const allEls = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, section, p'));
+    for (let i = 0; i < allEls.length; i++) {
+      const el = allEls[i];
       if (el.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal, #teacherToolsDock')) continue;
       if (el.offsetParent === null) continue;
       const t = (el.textContent || '').trim();
       if (
-        (t === 'Тэргүүлэгч сурагчид' ||
-         t === 'Шилдэг сурагчид' ||
-         t.startsWith('Тэргүүлэгч сурагчид') ||
-         t.startsWith('🏆 Тэргүүлэгч')) &&
-        el.children.length <= 2
+        (t.includes('Тэргүүлэгч сурагчид') || t.includes('Тэргүүлэгч') || t.includes('Шилдэг сурагчид')) &&
+        t.length < 60 &&
+        el.children.length <= 3
       ) {
-        // Тэргүүлэгч сурагчдын бүтэн картыг (parent container) олох
         const card = el.closest('.rounded-2xl, .rounded-3xl, .bg-white, section, .card') || el.parentElement;
-        if (card && card !== document.body && card.offsetHeight < 900) {
-          return card;
+        if (card && card !== document.body && card.offsetHeight < 1000) {
+          return { el: card, position: 'after' };
         }
-        return el.parentElement || el;
+        return { el: el.parentElement || el, position: 'after' };
       }
     }
+
+    // 2. Хэрэв тэр гарчиг олдохгүй бол багшийн дүнгийн хүснэгтийн (table) доор байрлуулах
+    const tables = Array.from(document.querySelectorAll('table'));
+    for (let i = 0; i < tables.length; i++) {
+      const tbl = tables[i];
+      if (tbl.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
+      if (tbl.offsetParent !== null) {
+        const wrap = tbl.closest('.overflow-x-auto, .rounded-2xl, .rounded-3xl, .bg-white') || tbl;
+        return { el: wrap, position: 'after' };
+      }
+    }
+
     return null;
   }
 
@@ -4719,15 +4749,14 @@ function updateStandaloneChart() {
     return found;
   }
 
-  function placeButtonsBelowLeaderboard() {
+  function placeButtonsSafely() {
     const buttons = findFourButtons();
     if (buttons.length === 0) return;
 
-    const lbBlock = findLeaderboardBlock();
     let dock = document.getElementById('teacherToolsDock');
 
-    // Багшийн хэсэг харагдахгүй (нүүр хуудас эсвэл сурагчийн дэлгэц) үед нууна
-    if (!lbBlock) {
+    // Зөвхөн нүүр хуудас болон сурагчийн дэлгэц дээр л нууна
+    if (isPublicOrStudentScreen()) {
       if (dock) dock.style.display = 'none';
       buttons.forEach(function(item) {
         item.btn.style.display = 'none';
@@ -4735,11 +4764,12 @@ function updateStandaloneChart() {
       return;
     }
 
+    const target = findTargetAnchor();
+
     if (!dock) {
       dock = document.createElement('div');
       dock.id = 'teacherToolsDock';
       dock.className = 'no-print';
-      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; margin-top:16px; margin-bottom:16px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; box-shadow:0 4px 14px rgba(15,23,42,0.05);';
 
       const header = document.createElement('div');
       header.innerHTML = '<div style="font-size:14px; font-weight:800; color:#0f172a;">📊 Багшийн анализ ба тайлан</div><div style="font-size:11px; color:#64748b;">4 алхамт задлан шинжилгээ, нэгдсэн график болон багшийн дүгнэлт</div>';
@@ -4751,10 +4781,18 @@ function updateStandaloneChart() {
       dock.appendChild(btnRow);
     }
 
-    dock.style.display = 'flex';
-    // Тэргүүлэгч сурагчдын блокын ЯГ ДООР байрлуулах
-    if (lbBlock.parentNode && lbBlock.nextSibling !== dock) {
-      lbBlock.parentNode.insertBefore(dock, lbBlock.nextSibling);
+    if (target && target.el && target.el.parentNode) {
+      // "Тэргүүлэгч сурагчид" хэсгийн ЯГ ДООР цэвэрхэн карт болж орно
+      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; margin-top:16px; margin-bottom:16px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; box-shadow:0 4px 14px rgba(15,23,42,0.06); width:100%;';
+      if (target.el.nextSibling !== dock) {
+        target.el.parentNode.insertBefore(dock, target.el.nextSibling);
+      }
+    } else {
+      // Хэрэв байрлуулах блок олдохгүй байсан ч ХЭЗЭЭ Ч АЛГА БОЛОХГҮЙгээр доод талд ил харагдана
+      dock.style.cssText = 'position:fixed; bottom:16px; left:16px; right:16px; z-index:99990; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; border-radius:18px; background:#ffffff; border:1px solid #cbd5e1; box-shadow:0 10px 25px rgba(15,23,42,0.18);';
+      if (dock.parentNode !== document.body) {
+        document.body.appendChild(dock);
+      }
     }
 
     const btnRow = document.getElementById('teacherToolsBtnRow') || dock;
@@ -4783,8 +4821,8 @@ function updateStandaloneChart() {
     });
   }
 
-  setInterval(placeButtonsBelowLeaderboard, 400);
-  document.addEventListener('DOMContentLoaded', placeButtonsBelowLeaderboard);
+  setInterval(placeButtonsSafely, 400);
+  document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
 </body>
