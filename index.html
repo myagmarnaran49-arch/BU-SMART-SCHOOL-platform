@@ -4826,24 +4826,16 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- БАГШИЙН ТОВЧУУДЫГ ЗӨВХӨН БАГШ НЭВТЭРСЭН ҮЕД ХАРУУЛАХ (СУРАГЧААС НУУХ)  -->
+<!-- БАГШИЙН АНАЛИЗ БА ТАЙЛАН САМБАРЫГ СУРАГЧААС БҮРЭН НУУХ                -->
 <!-- ===================================================================== -->
 <script>
 (function() {
-  const TEACHER_ONLY_IDS = [
-    'btnOpenStandaloneChart',
-    'btnOpenTeacherNote',
-    'floatingMonthlyAnalysisBtn'
-  ];
-
-  function isTeacherActive() {
-    // 1. Нэвтрэх дэлгэц (authGateView) харагдаж байвал хэн ч нэвтрээгүй тул нууна
+  function isTeacherMode() {
     const gate = document.getElementById('authGateView');
     if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) {
       return false;
     }
 
-    // 2. Хөтөч дээр хадгалагдсан эрх (role)-ийг шалгах
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = (localStorage.key(i) || '').toLowerCase();
@@ -4863,30 +4855,42 @@ function updateStandaloneChart() {
       }
     } catch (e) {}
 
-    // 3. Дэлгэц дээрх Багшийн цэс/самбар идэвхтэй харагдаж байгаа эсэхийг шалгах
-    const teacherHints = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
-    for (let i = 0; i < teacherHints.length; i++) {
-      const el = teacherHints[i];
+    // Багшийн удирдлагын хэсэг дэлгэц дээр идэвхтэй байгаа эсэхийг шалгах
+    const adminEls = document.querySelectorAll('[id*="teacher" i], [id*="Teacher" i], [data-role="teacher"]');
+    for (let i = 0; i < adminEls.length; i++) {
+      const el = adminEls[i];
       if (el.id === 'teacherNoteModal' || el.id === 'teacherNoteWrapper') continue;
       if (!el.classList.contains('hidden') && el.offsetParent !== null) {
         return true;
       }
     }
-
     return false;
   }
 
-  function syncTeacherButtonsVisibility() {
-    const show = isTeacherActive();
-    TEACHER_ONLY_IDS.forEach(function(id) {
-      const btn = document.getElementById(id);
-      if (btn) {
-        btn.style.display = show ? 'inline-flex' : 'none';
-      }
+  function toggleTeacherAnalysisPanels() {
+    const show = isTeacherMode();
+
+    // 1. Зүүн доод талын хөвөгч товчнууд
+    ['btnOpenStandaloneChart', 'btnOpenTeacherNote', 'floatingMonthlyAnalysisBtn'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = show ? 'inline-flex' : 'none';
     });
+
+    // 2. Зураг дээрх "Багшийн анализ ба тайлан" бүхэл самбарыг олж нуух
+    const allDivs = document.querySelectorAll('div, section, footer');
+    for (let i = 0; i < allDivs.length; i++) {
+      const box = allDivs[i];
+      if (box.textContent && box.textContent.includes('Багшийн анализ ба тайлан') && box.textContent.includes('4 Алхамт анализ')) {
+        // Хамгийн гадна талын хүрээтэй хайрцгийг нь сонгох
+        if (box.classList.contains('rounded-3xl') || box.classList.contains('rounded-2xl') || box.classList.contains('fixed') || box.classList.contains('sticky')) {
+          box.style.display = show ? '' : 'none';
+          break;
+        }
+      }
+    }
   }
 
-  setInterval(syncTeacherButtonsVisibility, 400);
+  setInterval(toggleTeacherAnalysisPanels, 350);
 })();
 </script>
 </body>
