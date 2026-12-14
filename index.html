@@ -3879,14 +3879,21 @@ async function runMonthlyClassAnalysis() {
   reportBox.style.display = 'block';
   reportBox.textContent = '🤖 График зураглал бэлэн боллоо. AI дүгнэлт боловсруулж байна...';
 
-  try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-    });
-    const data = await res.json();
-    reportBox.textContent = data.candidates?.[0]?.content?.parts?.[0]?.text || ('⚠️ AI хариу: ' + (data.error?.message || 'Алдаа'));
+ try {
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+    let finalData = null;
+
+    for (let i = 0; i < models.length; i++) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      finalData = await res.json();
+      if (finalData.candidates && finalData.candidates.length > 0) break;
+    }
+
+    reportBox.textContent = finalData?.candidates?.[0]?.content?.parts?.[0]?.text || ('⚠️ AI хариу: ' + (finalData?.error?.message || 'Түр ачаалалтай байна, дахин оролдоно уу.'));
   } catch (e) {
     reportBox.textContent = '⚠️ Интернэт холболтын алдаа.';
   } finally {
