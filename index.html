@@ -4825,5 +4825,104 @@ function updateStandaloneChart() {
   document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- FIREBASE REALTIME DATABASE: БҮХ ТӨХӨӨРӨМЖӨӨС ШУУД ДҮН ДАМЖУУЛАХ      -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  const BASE_URL = 'https://smart-e2729-default-rtdb.firebaseio.com';
+  const RECORDS_ENDPOINT = BASE_URL + '/student_records.json';
+
+  let lastKnownCount = -1;
+
+  function getLocalRecordsStore() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const val = localStorage.getItem(k);
+      if (val && val.startsWith('[') && (val.includes('"student"') || val.includes('"wpm"'))) {
+        try {
+          return { key: k, list: JSON.parse(val) };
+        } catch (e) {}
+      }
+    }
+    return { key: 'bu_records_v1', list: [] };
+  }
+
+  function makeRecordSig(r) {
+    return [
+      String(r.student || '').trim(),
+      String(r.className || '').trim(),
+      String(r.title || r.textTitle || r.passage || '').trim(),
+      String(r.percent || ''),
+      String(r.wpm || ''),
+      String(r.date || '')
+    ].join('|');
+  }
+
+  // 1. Сурагч даалгавар дуусгахад шинэ дүнг илрүүлж Firebase руу шууд илгээх
+  async function pushNewRecordToFirebase() {
+    const store = getLocalRecordsStore();
+    if (!Array.isArray(store.list)) return;
+
+    if (lastKnownCount === -1) {
+      lastKnownCount = store.list.length;
+      return;
+    }
+
+    if (store.list.length > lastKnownCount) {
+      const newItems = store.list.slice(lastKnownCount);
+      lastKnownCount = store.list.length;
+
+      for (let i = 0; i < newItems.length; i++) {
+        try {
+          await fetch(RECORDS_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newItems[i])
+          });
+        } catch (e) {}
+      }
+    }
+  }
+
+  // 2. Firebase-ээс бүх сурагчийн дүнг татаж багшийн дэлгэцтэй нэгтгэх
+  async function syncFromFirebase() {
+    try {
+      const res = await fetch(RECORDS_ENDPOINT + '?t=' + Date.now());
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+
+      const remoteList = Object.values(data).filter(item => item && typeof item === 'object');
+      if (remoteList.length === 0) return;
+
+      const store = getLocalRecordsStore();
+      const existingSigs = new Set(store.list.map(makeRecordSig));
+      let addedCount = 0;
+
+      remoteList.forEach(function(item) {
+        const sig = makeRecordSig(item);
+        if (!existingSigs.has(sig)) {
+          existingSigs.add(sig);
+          store.list.push(item);
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        localStorage.setItem(store.key, JSON.stringify(store.list));
+        lastKnownCount = store.list.length;
+
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderRecords === 'function') renderRecords();
+        if (typeof updateStandaloneChart === 'function') updateStandaloneChart();
+      }
+    } catch (e) {}
+  }
+
+  syncFromFirebase();
+  setInterval(pushNewRecordToFirebase, 1500);
+  setInterval(syncFromFirebase, 5000);
+})();
+</script>
 </body>
 </html>
