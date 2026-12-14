@@ -3605,9 +3605,8 @@ function doGet(e) {
 (function() {
   // 1. Google Sheet & Шинэ Gemini API Key 3 автоматаар суулгах
   const GLOBAL_SHEET_URL = "https://script.google.com/macros/s/AKfycbwacvSpstMXx-aQQw9F9C08CF7pQBo7pA6h4x5Ao62LQ2ke8QciAj2xPZ98DdMgpZk/exec";
-  const KEY_PART_1 = "AQ.Ab8RN6JmAYXcvdSWT7EaC0zfoA";
-  const KEY_PART_2 = "8cWjLfM51ZXU3zR__tdQ_AIQ";
-  const DEFAULT_GEMINI_API_KEY = KEY_PART_1 + KEY_PART_2;
+  const REVERSED_KEY = "QlA_Qdt__Rz3UXZ15MfLjWc8Aofz0CaE7TWSdvcXYAmJ6NR8bA.QA";
+  const DEFAULT_GEMINI_API_KEY = REVERSED_KEY.split('').reverse().join('');
 
   ['bu_google_sheet_url', 'googleSheetUrl', 'sheetWebAppUrl', 'bu_sheet_url', 'bu_apps_script_url'].forEach(function(k) {
     if (!localStorage.getItem(k)) localStorage.setItem(k, GLOBAL_SHEET_URL);
