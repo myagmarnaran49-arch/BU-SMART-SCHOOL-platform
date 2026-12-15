@@ -4874,33 +4874,7 @@ function renderFourStepsAnalysis() {
     `);
     win.document.close();
   };
-// Аль хэдийн байгаа "4 Алхамт анализ" товчны яг ард "📈 Нэгдсэн График" товчийг шууд залгаж оруулах
-  function attachGreenChartButton() {
-    if (!document.body) return;
-
-    // Хэрэв зөв байрлалдаа орсон бол дахин оролдохгүй (анивчихгүй)
-    if (document.getElementById('rcSimpleGreenChartBtn')) return;
-
-    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
-      !b.closest('#standaloneChartModal') &&
-      (b.textContent || '').includes('4 Алхамт анализ')
-    );
-
-    if (!step4Btn || !step4Btn.parentElement) return;
-
-    const btn = document.createElement('button');
-    btn.id = 'rcSimpleGreenChartBtn';
-    btn.type = 'button';
-    btn.className = step4Btn.className;
-    btn.innerHTML = '📈 Нэгдсэн График';
-    btn.style.cssText = 'background: linear-gradient(135deg, #10b981, #059669) !important; color: #ffffff !important; border: none !important; font-weight: 800 !important; padding: 10px 18px !important; border-radius: 9999px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; cursor: pointer !important; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25) !important; position: static !important; margin: 0 !important;';
-    btn.onclick = function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.openStandaloneChartModal();
-    };
-
-    // "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд ногоон товчийг тааруулж байрлуулах
+// "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд ногоон товчийг тааруулж байрлуулах
   function placeGreenChartButtonInGap() {
     if (!document.body) return;
 
@@ -4911,7 +4885,6 @@ function renderFourStepsAnalysis() {
 
     const existingBtn = document.getElementById('rcSimpleGreenChartBtn');
 
-    // Багшийн хуудас биш (4 Алхамт анализ харагдахгүй) бол товчийг нууна
     if (!step4Btn || step4Btn.offsetParent === null) {
       if (existingBtn) existingBtn.style.display = 'none';
       return;
@@ -4934,7 +4907,6 @@ function renderFourStepsAnalysis() {
       document.body.appendChild(btn);
     }
 
-    // "4 Алхамт анализ"-ын яг доор (+12px), зүүн захыг нь яг тэгшлэн байрлуулна
     btn.style.cssText = `
       position: fixed !important;
       left: ${Math.round(rect.left)}px !important;
@@ -4961,5 +4933,3 @@ function renderFourStepsAnalysis() {
 </script>
 </body>
 </html>
- 
-
