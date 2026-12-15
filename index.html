@@ -5192,8 +5192,58 @@ function updateStandaloneChart() {
     floatBtn.style.display = getVisibleChart() ? 'inline-flex' : 'none';
   }
 
-  mountBtn();
+ mountBtn();
   setInterval(mountBtn, 700);
 })();
+</script>
+
+<!-- ===================================================================== -->
+<!-- AI БАГШ & УНШСАН ЭХИЙН ХАРЬЦУУЛАЛТ, ЗӨВЛӨГӨӨ ӨГӨХ ТУСЛАХ              -->
+<!-- ===================================================================== -->
+<div id="aiMentorWidget" class="fixed bottom-5 right-5 z-50 no-print">
+    <!-- Нээх товч -->
+    <button onclick="toggleAiPanel()" class="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-xl transition transform hover:scale-105">
+        <span class="text-lg">🤖</span>
+        <span>AI Багшаас зөвлөгөө авах</span>
+    </button>
+
+    <!-- AI Зөвлөх цонх -->
+    <div id="aiMentorPanel" class="hidden mt-3 w-[92vw] sm:w-[440px] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-700 p-4 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">✨</span>
+                <div>
+                    <h3 class="font-extrabold text-sm">AI Уншлагын Зөвлөх Багш</h3>
+                    <p class="text-[11px] text-indigo-100">Дүгнэлт, даалгавраа шалгуулж сайжруулах</p>
+                </div>
+            </div>
+            <button onclick="toggleAiPanel()" class="p-1.5 rounded-lg hover:bg-white/20 text-white font-bold">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Хийх үйлдлээ сонгоно уу:</label>
+                <select id="aiTaskType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="compare">📖 Уншсан эхтэй миний дүгнэлтийг харьцуулах</option>
+                    <option value="improve">✍️ Бичсэн өгүүлбэр, эсээг минь сайжруулах</option>
+                    <option value="explain">💡 Эхийн гол санаа, далд утгыг тайлбарлуулах</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Таны бичсэн дүгнэлт / даалгавар:</label>
+                <textarea id="aiStudentInput" rows="4" placeholder="Жишээ нь: Энэ эхээс би байгаль орчноо хайрлах ёстойг ойлголоо..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <button onclick="askAiMentor()" id="aiSubmitBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-md transition">
+                🚀 AI Багшаар шалгуулах
+            </button>
+
+            <!-- AI Хариу гарах хэсэг -->
+            <div id="aiResponseBox" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>
