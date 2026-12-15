@@ -5590,7 +5590,7 @@ async function generateCombinedRecommendation() {
       if (rect.width > 0 && rect.height > 0) {
         const rightGap = Math.max(16, window.innerWidth - rect.right);
         const bottomPos = Math.max(76, (window.innerHeight - rect.top) + 10);
-        btn.style.cssText = `position:fixed; right:${rightGap}px; bottom:${bottomPos}px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;`;
+        btn.style.cssText = 'position:fixed; right:' + rightGap + 'px; bottom:' + bottomPos + 'px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
         return;
       }
     }
@@ -5607,15 +5607,7 @@ async function generateCombinedRecommendation() {
   window.addEventListener('resize', placeTutorBtnAboveAiMentor);
   setInterval(placeTutorBtnAboveAiMentor, 1000);
 })();
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', placeTutorBtnAboveAiMentor);
-  } else {
-    placeTutorBtnAboveAiMentor();
-  }
-  setInterval(placeTutorBtnAboveAiMentor, 1000);
-})();
-
+<script>
 function getTutorRecords() {
   if (typeof getRecords === 'function') return getRecords();
   try {
@@ -5656,7 +5648,6 @@ function loadStudentTutorProfile() {
     ? recs.filter(r => String(r.student || '').trim().toLowerCase() === nameInput.toLowerCase())
     : recs;
 
-  // Багшийн хадгалсан тэмдэглэлийг localStorage-оос хайх
   let teacherNote = '';
   const tnEl = document.getElementById('tnTextarea');
   if (tnEl && tnEl.value.trim()) {
@@ -5686,7 +5677,6 @@ function loadStudentTutorProfile() {
     return;
   }
 
-  // 4 алхмын дундаж тооцоолох
   const sums = [0, 0, 0, 0];
   let totalPct = 0;
   studentRecs.forEach(r => {
@@ -5836,36 +5826,28 @@ async function checkAiTutorPractice() {
   }
 }
 </script>
-    <!-- ===================================================================== -->
+
+<!-- ===================================================================== -->
 <!-- AI ДҮГНЭЛТИЙН ###, *** ТЭМДЭГЛЭГЭЭГ ЦЭВЭРЛЭЖ ОЙЛГОМЖТОЙ ХАРУУЛАХ     -->
 <!-- ===================================================================== -->
 <script>
 (function initCleanAiFormatter() {
   function formatCleanText(raw) {
     if (!raw) return '';
-    // HTML аюулгүй болгох
     let safe = raw
       .replace(/&/g, '&')
       .replace(/</g, '<')
       .replace(/>/g, '>');
 
-    // 1. ##, ### гарчгуудыг тод, цэвэрхэн гарчиг болгох
     safe = safe.replace(/^#{1,4}\s*(.+)$/gm, '<div class="font-extrabold text-slate-900 text-sm mt-3 mb-1 border-b border-slate-200/80 pb-0.5">$1</div>');
-
-    // 2. **тод текст** -> <b>тод текст</b> болгох
     safe = safe.replace(/\*\*(.+?)\*\*/g, '<b class="font-extrabold text-slate-900">$1</b>');
-
-    // 3. Үлдсэн илүүц *, # тэмдэгтүүдийг цэвэрлэх
     safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
     safe = safe.replace(/\*{2,}/g, '');
     safe = safe.replace(/(^|\s)\*([^\*\n]+)\*(\s|$)/g, '$1$2$3');
-
-    // 4. Мөр шилжилтийг хадгалах
     safe = safe.replace(/\n/g, '<br>');
     return safe;
   }
 
-  // Бүх AI хариу гардаг хайрцгуудыг хянаж автоматаар цэвэрлэнэ
   const targetSelectors = [
     '#aiResponseBox',
     '#monthlyAiReportBox',
@@ -5881,7 +5863,6 @@ async function checkAiTutorPractice() {
       if (!currentText.trim() || currentText.includes('Түр хүлээнэ үү') || currentText.includes('шалгаж байна') || currentText.includes('боловсруулж байна')) {
         return;
       }
-      // Хэрэв дотор нь ### эсвэл ** тэмдэгт байвал цэвэр формат руу хөрвүүлнэ
       if (currentText.includes('**') || /^#{1,4}\s/m.test(currentText) || /^\s*\*\s/m.test(currentText)) {
         box.classList.remove('whitespace-pre-line');
         box.innerHTML = formatCleanText(currentText);
