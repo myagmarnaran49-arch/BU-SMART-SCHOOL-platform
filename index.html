@@ -5387,5 +5387,116 @@ async function generateCombinedRecommendation() {
   }
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- 4 АЛХАМТ ДАСГАЛЫН ЗАДГАЙ ДААЛГАВАРТ НАЙРУУЛГА & ЗӨВ БИЧИХ ШАЛГУУР      -->
+<!-- ===================================================================== -->
+<script>
+(function initOpenTaskRubric() {
+  function attachRubricToTextareas() {
+    // Багшийн дүгнэлт болон AI туслахын цонхноос бусад сурагчийн задгай хариултын textarea-г олно
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach((ta, idx) => {
+      if (!ta.id) ta.id = 'studentOpenTextarea_' + idx;
+      if (ta.id === 'tnTextarea' || ta.id === 'aiStudentInput') return;
+      if (ta.dataset.rubricAttached === '1') return;
+      ta.dataset.rubricAttached = '1';
+
+      const box = document.createElement('div');
+      box.className = 'mt-2.5 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5 no-print';
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-extrabold text-indigo-900">📋 Задгай даалгаврын үнэлгээний шалгуур:</div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+            <span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-slate-700">🎯 Агуулга (10)</span>
+            <span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-slate-700">✍️ Найруулга (10)</span>
+            <span class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-slate-700">📝 Монголоор зөв бичих (10)</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-eval-btn="1" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer">
+            ✨ Агуулга, Найруулга, Зөв бичихээр дүгнүүлэх
+          </button>
+          <span class="text-[11px] text-slate-500">Нийт 30 оноогоор үнэлж, алдааг засварлана</span>
+        </div>
+        <div data-eval-res="1" class="hidden p-3.5 rounded-xl bg-white border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
+      `;
+
+      ta.parentNode.insertBefore(box, ta.nextSibling);
+
+      const evalBtn = box.querySelector('[data-eval-btn="1"]');
+      const resDiv = box.querySelector('[data-eval-res="1"]');
+
+      evalBtn.addEventListener('click', async function() {
+        const answer = ta.value.trim();
+        if (!answer) {
+          alert('Эхлээд задгай даалгаврын хариултаа бичнэ үү!');
+          ta.focus();
+          return;
+        }
+
+        let apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+        if (!apiKey) {
+          const entered = prompt('Google Gemini API түлхүүрээ оруулна уу:');
+          if (!entered || !entered.trim()) return;
+          apiKey = entered.trim();
+          localStorage.setItem('bu_gemini_api_key', apiKey);
+        }
+
+        const passageTitle = document.getElementById('wsPassageTitle')?.textContent || 'Унших эх';
+        const passageBody = (document.getElementById('readerBody')?.innerText || '').slice(0, 2500);
+        // Тухайн задгай асуултын текстийг ойр орчноос нь авах
+        const questionText = (ta.closest('div')?.previousElementSibling?.innerText || '').trim();
+
+        evalBtn.disabled = true;
+        evalBtn.textContent = '⏳ 3 шалгуураар дүгнэж байна...';
+        resDiv.classList.remove('hidden');
+        resDiv.textContent = 'AI багш агуулга, найруулга, зөв бичих дүрмийг шалгаж байна...';
+
+        const promptText = [
+          `Чи бол Монголын ЕБС-ийн Монгол хэл, уран зохиолын багш юм. Сурагч "${passageTitle}" эхийг уншаад 4 алхамт даалгаврын задгай асуултад дараах хариултыг бичжээ.`,
+          passageBody ? `\nЭхийн агуулга:\n"${passageBody}"` : '',
+          questionText ? `\nАсуулт / Даалгавар:\n"${questionText}"` : '',
+          `\nСурагчийн бичсэн хариулт:\n"${answer}"`,
+          `\nДараах 3 ШАЛГУУРААР тус бүр 10 оноогоор (нийт 30 оноо) нарийвчлан дүгнэ:`,
+          `1. 🎯 АГУУЛГА БА ГОЛ САНАА (__/10 оноо): Асуултад бүрэн хариулсан эсэх, эхийн гол санааг зөв тусгасан эсэх.`,
+          `2. ✍️ НАЙРУУЛГА ЗҮЙ (__/10 оноо): Өгүүлбэрийн бүтэц, утга санааны уялдаа холбоо, үг сонголт, илүүц давталт байгаа эсэх. Найруулгын алдаатай өгүүлбэрийг засаж харуулах.`,
+          `3. 📝 МОНГОЛООР ЗӨВ БИЧИХ ДҮРЭМ (__/10 оноо): Монгол хэлний кирилл үсгийн зөв бичих дүрэм (эгшиг гээгдэх, зөөлний тэмдэг, -ы/-ий залгавар, цэг тэмдэг)-ийн алдааг шалгах. Алдаатай үг бүрийг "❌ Буруу → ✅ Зөв (Дүрмийн тайлбар)" гэж жагсаах.`,
+          `\n4. 🏆 НИЙТ ОНОО: __/30 оноо`,
+          `5. ✨ ЗАСВАРЛАСАН ЖИШИГ ХУВИЛБАР: Сурагчийн санааг хадгалан найруулга, зөв бичих дүрмийн алдаагүй болгож сайжруулсан бүтэн хувилбар.`
+        ].join('\n');
+
+        try {
+          const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+          let data = null;
+          for (let i = 0; i < models.length; i++) {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+            });
+            data = await res.json();
+            if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) break;
+          }
+
+          const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (out) {
+            resDiv.textContent = out;
+          } else {
+            resDiv.textContent = '⚠️ AI хариу ирсэнгүй: ' + (data?.error?.message || 'Дахин оролдоно уу.');
+          }
+        } catch (e) {
+          resDiv.textContent = '⚠️ Интернэт холболтын алдаа гарлаа.';
+        } finally {
+          evalBtn.disabled = false;
+          evalBtn.textContent = '✨ Агуулга, Найруулга, Зөв бичихээр дүгнүүлэх';
+        }
+      });
+    });
+  }
+
+  // Хуудас ачаалах болон 4 алхамт дасгал шинээр нээгдэх бүрт автоматаар холбоно
+  setInterval(attachRubricToTextareas, 1000);
+})();
+</script>
 </body>
 </html>
