@@ -5003,18 +5003,54 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- ГРАФИК ХЭВЛЭХ / PDF БОЛГОХ (1 ХУУДСАНД ЦЭВЭРХЭН ХЭВЛЭНЭ)              -->
+<!-- 1. БҮХ СУРАГЧИЙН НЭРИЙГ ГРАФИК ДЭЭР ХАРУУЛАХ + 2. ХЭВЛЭХ / PDF ТОВЧ    -->
 <!-- ===================================================================== -->
 <script>
 (function() {
+  // --- А. Бүх сурагчийн нэрийг алгасахгүй харуулах ---
+  function forceAllStudentLabels(chart) {
+    if (!chart || !chart.options || !chart.options.scales) return;
+    const xScale = chart.options.scales.x;
+    if (xScale && xScale.ticks) {
+      xScale.ticks.autoSkip = false;
+      xScale.ticks.maxRotation = 65;
+      xScale.ticks.minRotation = 45;
+      xScale.ticks.font = Object.assign({}, xScale.ticks.font, { size: 10 });
+    }
+  }
+
+  function patchChart() {
+    if (!window.Chart || !Chart.prototype || Chart.prototype._allLabelsPatched) return;
+    const origUpdate = Chart.prototype.update;
+    Chart.prototype.update = function() {
+      forceAllStudentLabels(this);
+      return origUpdate.apply(this, arguments);
+    };
+    Chart.prototype._allLabelsPatched = true;
+
+    if (Chart.instances) {
+      Object.values(Chart.instances).forEach(function(inst) {
+        forceAllStudentLabels(inst);
+        origUpdate.call(inst);
+      });
+    }
+  }
+
+  patchChart();
+  setInterval(patchChart, 1000);
+
+  // --- Б. График хэвлэх / PDF товч ---
+  if (document.getElementById('rcPrintFloatBtn')) return;
+
   const floatBtn = document.createElement('button');
+  floatBtn.id = 'rcPrintFloatBtn';
   floatBtn.type = 'button';
   floatBtn.innerHTML = '🖨️ График хэвлэх / PDF';
   floatBtn.style.cssText = [
     'position: fixed',
     'bottom: 24px',
     'right: 24px',
-    'z-index: 99999',
+    'z-index: 2147483647',
     'padding: 12px 20px',
     'border-radius: 12px',
     'border: none',
@@ -5031,20 +5067,20 @@ function updateStandaloneChart() {
 
   function getVisibleChart() {
     const canvases = Array.from(document.querySelectorAll('canvas'));
-    return canvases.find(c => c.offsetParent !== null && c.width > 100 && c.height > 100);
+    return canvases.find(c => {
+      const rect = c.getBoundingClientRect();
+      return rect.width > 150 && rect.height > 100;
+    });
   }
 
   floatBtn.onclick = function() {
     const canvas = getVisibleChart();
     if (!canvas) {
-      alert('Хэвлэх график дэлгэц дээр харагдахгүй байна.');
+      window.print();
       return;
     }
 
-    // Графикийн зургийг өндөр чанартайгаар авна
     const imgData = canvas.toDataURL('image/png', 1.0);
-
-    // Графикийн дээд талын дүнгийн мэдээллүүдийг (Нийт гүйцэтгэл, Дундаж ойлголт, Дундаж хурд) олно
     let box = canvas.parentElement;
     while (box && box !== document.body && !box.textContent.includes('Нийт гүйцэтгэл')) {
       box = box.parentElement;
@@ -5058,8 +5094,12 @@ function updateStandaloneChart() {
     const compMatch = fullText.match(/Дундаж ойлголт[\s\n]*([^\n]+)/);
     const speedMatch = fullText.match(/Дундаж хурд[\s\n]*([^\n]+)/);
 
-    // Шинэ цэвэрхэн хэвлэх цонх нээнэ (1 хуудсанд яг багтана)
     const printWin = window.open('', '_blank', 'width=1100,height=750');
+    if (!printWin) {
+      alert('Хөтчийн Pop-up цонх хаагдсан байна. Хаягийн мөрийн баруун талд гарсан цонх зөвшөөрөх товч дээр дарна уу.');
+      return;
+    }
+
     printWin.document.write(`
       <!DOCTYPE html>
       <html>
@@ -5098,51 +5138,16 @@ function updateStandaloneChart() {
     printWin.document.close();
   };
 
-  document.body.appendChild(floatBtn);
-
-  // Зөвхөн график дэлгэц дээр ил харагдаж байх үед л товчийг харуулна
-  setInterval(function() {
+  function mountBtn() {
+    if (!document.body) return;
+    if (!document.getElementById('rcPrintFloatBtn')) {
+      document.body.appendChild(floatBtn);
+    }
     floatBtn.style.display = getVisibleChart() ? 'inline-flex' : 'none';
-  }, 800);
-})();
-</script>
-    <!-- ===================================================================== -->
-<!-- ГРАФИК ДЭЭРХ БҮХ СУРАГЧИЙН НЭРИЙГ АЛГАСАХГҮЙ БҮТНЭЭР НЬ ХАРУУЛАХ      -->
-<!-- ===================================================================== -->
-<script>
-(function() {
-  function forceAllStudentLabels(chart) {
-    if (!chart || !chart.options || !chart.options.scales) return;
-    const xScale = chart.options.scales.x;
-    if (xScale && xScale.ticks) {
-      xScale.ticks.autoSkip = false;
-      xScale.ticks.maxRotation = 65;
-      xScale.ticks.minRotation = 45;
-      xScale.ticks.font = Object.assign({}, xScale.ticks.font, { size: 10 });
-    }
   }
 
-  // Chart.js шинээр зурагдах болон шинэчлэгдэх бүрд автоматаар үйлчилнэ
-  function patchChart() {
-    if (!window.Chart || !Chart.prototype || Chart.prototype._allLabelsPatched) return;
-    const origUpdate = Chart.prototype.update;
-    Chart.prototype.update = function() {
-      forceAllStudentLabels(this);
-      return origUpdate.apply(this, arguments);
-    };
-    Chart.prototype._allLabelsPatched = true;
-
-    // Одоо дэлгэц дээр зурагдчихсан байгаа графикийг ч шууд шинэчилнэ
-    if (Chart.instances) {
-      Object.values(Chart.instances).forEach(function(inst) {
-        forceAllStudentLabels(inst);
-        origUpdate.call(inst);
-      });
-    }
-  }
-
-  patchChart();
-  setInterval(patchChart, 1000);
+  mountBtn();
+  setInterval(mountBtn, 700);
 })();
 </script>
 </body>
