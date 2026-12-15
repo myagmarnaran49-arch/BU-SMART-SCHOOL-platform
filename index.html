@@ -5003,11 +5003,11 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН ГҮЙЦЭТГЭЛИЙН ГРАФИКИЙГ ХЭВЛЭХ / PDF БОЛГОХ ТОВЧ             -->
+<!-- ГРАФИК ХЭВЛЭХ / PDF БОЛГОХ САЙЖРУУЛСАН ТОВЧ (100% АЖИЛЛАНА)             -->
 <!-- ===================================================================== -->
 <style>
 @media print {
-  @page { size: landscape; margin: 10mm; }
+  @page { size: landscape; margin: 8mm; }
   body * { visibility: hidden !important; }
   #printChartTarget, #printChartTarget * { visibility: visible !important; }
   #printChartTarget {
@@ -5015,11 +5015,13 @@ function updateStandaloneChart() {
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
+    height: auto !important;
     background: #ffffff !important;
     box-shadow: none !important;
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    z-index: 999999 !important;
   }
   .no-print-btn { display: none !important; }
 }
@@ -5027,56 +5029,68 @@ function updateStandaloneChart() {
 
 <script>
 (function() {
-  function injectPrintButton() {
-    // "× Хаах" товчийг хайж олно
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const closeBtn = buttons.find(b => b.textContent && b.textContent.includes('Хаах') && !b.dataset.hasPrint);
+  // Хөвөгч хэвлэх товч үүсгэх (график нээлттэй үед автоматаар гарч ирнэ)
+  const floatBtn = document.createElement('button');
+  floatBtn.type = 'button';
+  floatBtn.className = 'no-print-btn';
+  floatBtn.innerHTML = '🖨️ График хэвлэх / PDF';
+  floatBtn.style.cssText = [
+    'position: fixed',
+    'bottom: 24px',
+    'right: 24px',
+    'z-index: 99999',
+    'padding: 12px 20px',
+    'border-radius: 12px',
+    'border: none',
+    'background: #059669',
+    'color: #ffffff',
+    'font-weight: 700',
+    'font-size: 14px',
+    'box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35)',
+    'cursor: pointer',
+    'display: none',
+    'align-items: center',
+    'gap: 8px'
+  ].join(';');
 
-    if (!closeBtn) return;
-
-    // Графикийн үндсэн хайрцгийг олно
-    let container = closeBtn.parentElement;
-    while (container && container !== document.body) {
-      if (container.querySelector('canvas')) break;
-      container = container.parentElement;
+  function findChartContainer() {
+    // "Сурагчдын гүйцэтгэлийн нэгдсэн график" гарчиг эсвэл visible canvas хайх
+    const allEls = Array.from(document.querySelectorAll('div, section'));
+    for (let el of allEls) {
+      if (el.textContent && el.textContent.includes('Сурагчдын гүйцэтгэлийн нэгдсэн график') && el.querySelector('canvas')) {
+        // Хамгийн ойрхон гадна хүрээг нь буцаана
+        if (el.offsetParent !== null && el.offsetHeight > 200) {
+          return el;
+        }
+      }
     }
-    if (!container || container === document.body) return;
-
-    closeBtn.dataset.hasPrint = 'true';
-    closeBtn.classList.add('no-print-btn');
-
-    // "Хэвлэх / PDF" товч үүсгэх
-    const printBtn = document.createElement('button');
-    printBtn.type = 'button';
-    printBtn.className = 'no-print-btn';
-    printBtn.innerHTML = '🖨️ Хэвлэх / PDF';
-    printBtn.style.cssText = [
-      'margin-right: 8px',
-      'padding: 6px 14px',
-      'border-radius: 8px',
-      'border: 1px solid #10b981',
-      'background: #ecfdf5',
-      'color: #047857',
-      'font-weight: 600',
-      'font-size: 13px',
-      'cursor: pointer',
-      'display: inline-flex',
-      'align-items: center',
-      'gap: 6px'
-    ].join(';');
-
-    printBtn.onclick = function() {
-      container.id = 'printChartTarget';
-      window.print();
-    };
-
-    closeBtn.parentNode.insertBefore(printBtn, closeBtn);
+    const visibleCanvas = Array.from(document.querySelectorAll('canvas')).find(c => c.offsetParent !== null);
+    if (visibleCanvas) {
+      return visibleCanvas.closest('div[class]') || visibleCanvas.parentElement;
+    }
+    return null;
   }
 
-  // Хуудас ачаалах болон графикийн цонх нээгдэх бүрд товчийг автоматаар нэмнэ
-  injectPrintButton();
-  const obs = new MutationObserver(injectPrintButton);
-  obs.observe(document.body, { childList: true, subtree: true });
+  floatBtn.onclick = function() {
+    const target = findChartContainer();
+    if (!target) {
+      window.print();
+      return;
+    }
+    // Өмнөх тэмдэглэгээг цэвэрлээд зөвхөн графикийн хайрцгийг хэвлэнэ
+    const old = document.getElementById('printChartTarget');
+    if (old) old.removeAttribute('id');
+    target.id = 'printChartTarget';
+    window.print();
+  };
+
+  document.body.appendChild(floatBtn);
+
+  // График дэлгэц дээр харагдаж байгаа эсэхийг 1 секунд тутам шалгаж товчийг харуулна
+  setInterval(function() {
+    const target = findChartContainer();
+    floatBtn.style.display = target ? 'inline-flex' : 'none';
+  }, 1000);
 })();
 </script>
 </body>
