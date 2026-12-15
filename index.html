@@ -5151,7 +5151,7 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- СУРАГЧ БҮРЭЭР СОНГОСОН ҮЕД "БҮХ ДАСГАЛЫГ ХАРЬЦУУЛАХ" ЦОНХ ГАРГАХ       -->
+<!-- СУРАГЧ БҮРЭЭР СОНГОСОН ҮЕД "БҮХ ДАСГАЛЫГ ХАРЬЦУУЛАХ" ЦОНХ (ЗАССАН)      -->
 <!-- ===================================================================== -->
 <script>
 (function() {
@@ -5167,8 +5167,19 @@ function updateStandaloneChart() {
     }
   }
 
-  function findControls() {
-    const selects = Array.from(document.querySelectorAll('select'));
+  function findChartModal() {
+    const canvas = Array.from(document.querySelectorAll('canvas')).find(c => c.getBoundingClientRect().width > 150);
+    if (!canvas) return null;
+    let box = canvas.parentElement;
+    while (box && box !== document.body && !box.textContent.includes('Сурагчдын гүйцэтгэлийн нэгдсэн график')) {
+      box = box.parentElement;
+    }
+    return box && box !== document.body ? box : null;
+  }
+
+  function findControls(modal) {
+    if (!modal) return {};
+    const selects = Array.from(modal.querySelectorAll('select'));
     let gradeSel = null, modeSel = null, passageSel = null;
     selects.forEach(s => {
       const txt = s.innerText || '';
@@ -5205,14 +5216,12 @@ function updateStandaloneChart() {
   function ensurePassageDropdownVisible(modeSel, passageSel) {
     if (!modeSel || !passageSel) return;
     if (isStudentMode(modeSel)) {
-      // 3. Дасгал сонгох хайрцгийг нуугдсан байвал ил гаргана
       let box = passageSel.parentElement;
       if (box && getComputedStyle(box).display === 'none') {
         box.style.display = '';
       }
       passageSel.style.display = '';
 
-      // Дотор нь "Бүх дасгалыг харьцуулах" сонголт байхгүй бол хамгийн эхэнд нэмнэ
       const hasAllOpt = Array.from(passageSel.options).some(o => o.value === ALL_PASSAGES_VAL || o.textContent.includes('Бүх дасгалыг харьцуулах'));
       if (!hasAllOpt) {
         const opt = document.createElement('option');
@@ -5224,14 +5233,13 @@ function updateStandaloneChart() {
     }
   }
 
-  function renderAllPassagesByStudent(gradeSel, passageSel) {
-    if (!passageSel) return;
+  function renderAllPassagesByStudent(modal, gradeSel, passageSel) {
+    if (!modal || !passageSel) return;
     const curOpt = passageSel.options[passageSel.selectedIndex];
     const isAllSelected = passageSel.value === ALL_PASSAGES_VAL || (curOpt && curOpt.textContent.includes('Бүх дасгалыг харьцуулах'));
     if (!isAllSelected) return;
 
     const recs = filterByGrade(getRecords(), gradeSel);
-    // Сурагч тус бүрээр бүх дасгалын нийт дундаж ойлголт ба хурдыг нэгтгэнэ
     const byStudent = {};
     recs.forEach(r => {
       const name = (r.studentName || r.name || '').trim();
@@ -5260,12 +5268,12 @@ function updateStandaloneChart() {
     const wpms = students.map(s => s.avgWpm);
     const barColors = scores.map(sc => sc >= 85 ? '#10b981' : (sc >= 70 ? '#f59e0b' : '#ef4444'));
 
-    // Дээд талын 3 статистик картыг шинэчилнэ
+    // Зөвхөн энэ графикийн цонх (modal) доторх 3 картыг шинэчилнэ
     const totalRuns = recs.length;
     const overallScore = totalRuns ? Math.round(recs.reduce((a, b) => a + Number(b.score ?? b.comprehension ?? 0), 0) / totalRuns) : 0;
     const overallWpm = totalRuns ? Math.round(recs.reduce((a, b) => a + Number(b.wpm ?? b.speed ?? 0), 0) / totalRuns) : 0;
 
-    document.querySelectorAll('div').forEach(el => {
+    modal.querySelectorAll('div').forEach(el => {
       if (el.children.length === 2) {
         const lbl = el.children[0].textContent.trim();
         if (lbl === 'Нийт гүйцэтгэл') el.children[1].textContent = totalRuns + ' удаа';
@@ -5274,15 +5282,17 @@ function updateStandaloneChart() {
       }
     });
 
-    // Графикийн дэд гарчгийг шинэчилнэ
+    // Зөвхөн графикийн хайрцаг доторх дэд гарчгийг шинэчилнэ
     const gradeLabel = gradeSel ? gradeSel.options[gradeSel.selectedIndex].text.trim() : '';
-    document.querySelectorAll('h3, h4, div').forEach(el => {
-      if (el.children.length <= 2 && (el.textContent.includes('тус бүрийн') || el.textContent.includes('харьцуулалт'))) {
-        el.textContent = '📊 ' + gradeLabel + ': Бүх дасгалын дунджаар сурагч тус бүрийн харьцуулалт';
-      }
-    });
+    const subHeader = Array.from(modal.querySelectorAll('h3, h4, div')).find(el =>
+      el.children.length <= 2 &&
+      !el.textContent.includes('нэгдсэн график') &&
+      (el.textContent.includes('тус бүрийн') || el.textContent.includes('харьцуулалт'))
+    );
+    if (subHeader) {
+      subHeader.textContent = '📊 ' + gradeLabel + ': Бүх дасгалын дунджаар сурагч тус бүрийн харьцуулалт';
+    }
 
-    // Chart.js графикийг шинэчилнэ
     if (window.Chart && Chart.instances) {
       const inst = Object.values(Chart.instances)[0];
       if (inst) {
@@ -5300,7 +5310,9 @@ function updateStandaloneChart() {
   }
 
   function syncUI() {
-    const { gradeSel, modeSel, passageSel } = findControls();
+    const modal = findChartModal();
+    if (!modal) return;
+    const { gradeSel, modeSel, passageSel } = findControls(modal);
     if (!modeSel || !passageSel) return;
 
     ensurePassageDropdownVisible(modeSel, passageSel);
@@ -5311,13 +5323,13 @@ function updateStandaloneChart() {
       modeSel.addEventListener('change', function() {
         setTimeout(() => {
           ensurePassageDropdownVisible(modeSel, passageSel);
-          if (isStudentMode(modeSel)) renderAllPassagesByStudent(gradeSel, passageSel);
+          if (isStudentMode(modeSel)) renderAllPassagesByStudent(modal, gradeSel, passageSel);
         }, 120);
       });
 
       passageSel.addEventListener('change', function() {
         if (isStudentMode(modeSel)) {
-          setTimeout(() => renderAllPassagesByStudent(gradeSel, passageSel), 120);
+          setTimeout(() => renderAllPassagesByStudent(modal, gradeSel, passageSel), 120);
         }
       });
 
@@ -5326,17 +5338,17 @@ function updateStandaloneChart() {
           if (isStudentMode(modeSel)) {
             setTimeout(() => {
               ensurePassageDropdownVisible(modeSel, passageSel);
-              renderAllPassagesByStudent(gradeSel, passageSel);
+              renderAllPassagesByStudent(modal, gradeSel, passageSel);
             }, 150);
           }
         });
       }
 
-      const redrawBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Шинэчилж зурах'));
+      const redrawBtn = Array.from(modal.querySelectorAll('button')).find(b => b.textContent.includes('Шинэчилж зурах'));
       if (redrawBtn) {
         redrawBtn.addEventListener('click', function() {
           if (isStudentMode(modeSel)) {
-            setTimeout(() => renderAllPassagesByStudent(gradeSel, passageSel), 150);
+            setTimeout(() => renderAllPassagesByStudent(modal, gradeSel, passageSel), 150);
           }
         });
       }
