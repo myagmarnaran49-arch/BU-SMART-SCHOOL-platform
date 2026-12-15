@@ -4900,12 +4900,63 @@ function renderFourStepsAnalysis() {
       window.openStandaloneChartModal();
     };
 
-    // "4 Алхамт анализ"-ын яг ард ("Багшийн дүгнэлт"-ийн өмнө) оруулна
-    step4Btn.parentElement.insertBefore(btn, step4Btn.nextSibling);
+    // "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд ногоон товчийг тааруулж байрлуулах
+  function placeGreenChartButtonInGap() {
+    if (!document.body) return;
+
+    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
+      !b.closest('#standaloneChartModal') &&
+      (b.textContent || '').includes('4 Алхамт анализ')
+    );
+
+    const existingBtn = document.getElementById('rcSimpleGreenChartBtn');
+
+    // Багшийн хуудас биш (4 Алхамт анализ харагдахгүй) бол товчийг нууна
+    if (!step4Btn || step4Btn.offsetParent === null) {
+      if (existingBtn) existingBtn.style.display = 'none';
+      return;
+    }
+
+    const rect = step4Btn.getBoundingClientRect();
+    if (rect.width === 0) return;
+
+    let btn = existingBtn;
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'rcSimpleGreenChartBtn';
+      btn.type = 'button';
+      btn.innerHTML = '📈 Нэгдсэн График';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openStandaloneChartModal();
+      };
+      document.body.appendChild(btn);
+    }
+
+    // "4 Алхамт анализ"-ын яг доор (+12px), зүүн захыг нь яг тэгшлэн байрлуулна
+    btn.style.cssText = `
+      position: fixed !important;
+      left: ${Math.round(rect.left)}px !important;
+      top: ${Math.round(rect.bottom + 12)}px !important;
+      z-index: 99995 !important;
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      color: #ffffff !important;
+      border: none !important;
+      font-weight: 800 !important;
+      font-size: 14px !important;
+      padding: 12px 22px !important;
+      border-radius: 9999px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      cursor: pointer !important;
+      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35) !important;
+    `;
   }
 
-  attachGreenChartButton();
-  setInterval(attachGreenChartButton, 1000);
+  placeGreenChartButtonInGap();
+  setInterval(placeGreenChartButtonInGap, 500);
 })();
 </script>
 </body>
