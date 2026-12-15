@@ -4826,102 +4826,138 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- FIREBASE REALTIME DATABASE: БҮХ ТӨХӨӨРӨМЖӨӨС ШУУД ДҮН ДАМЖУУЛАХ      -->
+<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН БҮРТГЭЛ БА ДҮНГ ШУУД ДАМЖУУЛАХ  -->
 <!-- ===================================================================== -->
 <script>
 (function() {
   const BASE_URL = 'https://smart-e2729-default-rtdb.firebaseio.com';
-  const RECORDS_ENDPOINT = BASE_URL + '/student_records.json';
+  const SYNC_ENDPOINT = BASE_URL + '/app_shared_state.json';
 
-  let lastKnownCount = -1;
+  // localStorage.setItem-ийг шууд чагнаж, ямар ч өөрчлөлт (шинэ сурагч бүртгэл, шинэ дүн) гармагц Firebase руу илгээх
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  let pushTimer = null;
+  let isApplyingRemote = false;
 
-  function getLocalRecordsStore() {
+  function collectAllLocalData() {
+    const payload = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      const val = localStorage.getItem(k);
-      if (val && val.startsWith('[') && (val.includes('"student"') || val.includes('"wpm"'))) {
+      if (!k) continue;
+      // Зөвхөн нэвтэрсэн төлөв (role/session)-ийг хуваалцахгүй, бусад бүртгэл, дүн, эхүүдийг авна
+      if (k.toLowerCase().includes('auth') || k.toLowerCase().includes('session') || k.toLowerCase().includes('role')) continue;
+      const v = localStorage.getItem(k);
+      if (v && (v.startsWith('[') || v.startsWith('{'))) {
         try {
-          return { key: k, list: JSON.parse(val) };
+          payload[k] = JSON.parse(v);
         } catch (e) {}
       }
     }
-    return { key: 'bu_records_v1', list: [] };
+    return payload;
   }
 
-  function makeRecordSig(r) {
-    return [
-      String(r.student || '').trim(),
-      String(r.className || '').trim(),
-      String(r.title || r.textTitle || r.passage || '').trim(),
-      String(r.percent || ''),
-      String(r.wpm || ''),
-      String(r.date || '')
-    ].join('|');
-  }
-
-  // 1. Сурагч даалгавар дуусгахад шинэ дүнг илрүүлж Firebase руу шууд илгээх
-  async function pushNewRecordToFirebase() {
-    const store = getLocalRecordsStore();
-    if (!Array.isArray(store.list)) return;
-
-    if (lastKnownCount === -1) {
-      lastKnownCount = store.list.length;
-      return;
-    }
-
-    if (store.list.length > lastKnownCount) {
-      const newItems = store.list.slice(lastKnownCount);
-      lastKnownCount = store.list.length;
-
-      for (let i = 0; i < newItems.length; i++) {
-        try {
-          await fetch(RECORDS_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newItems[i])
-          });
-        } catch (e) {}
-      }
-    }
-  }
-
-  // 2. Firebase-ээс бүх сурагчийн дүнг татаж багшийн дэлгэцтэй нэгтгэх
-  async function syncFromFirebase() {
+  async function pushLocalChangesToFirebase() {
+    if (isApplyingRemote) return;
     try {
-      const res = await fetch(RECORDS_ENDPOINT + '?t=' + Date.now());
-      const data = await res.json();
-      if (!data || typeof data !== 'object') return;
+      // Эхлээд Firebase дээр байгаа өгөгдлийг татаж устахаас сэргийлж нэгтгэнэ
+      const res = await fetch(SYNC_ENDPOINT + '?t=' + Date.now());
+      const remoteData = (await res.json()) || {};
+      const localData = collectAllLocalData();
 
-      const remoteList = Object.values(data).filter(item => item && typeof item === 'object');
-      if (remoteList.length === 0) return;
+      let changed = false;
+      Object.keys(localData).forEach(function(key) {
+        const locVal = localData[key];
+        const remVal = remoteData[key];
 
-      const store = getLocalRecordsStore();
-      const existingSigs = new Set(store.list.map(makeRecordSig));
-      let addedCount = 0;
-
-      remoteList.forEach(function(item) {
-        const sig = makeRecordSig(item);
-        if (!existingSigs.has(sig)) {
-          existingSigs.add(sig);
-          store.list.push(item);
-          addedCount++;
+        if (Array.isArray(locVal)) {
+          const baseArr = Array.isArray(remVal) ? remVal : [];
+          const seen = new Set(baseArr.map(item => JSON.stringify(item)));
+          locVal.forEach(function(item) {
+            const str = JSON.stringify(item);
+            if (!seen.has(str)) {
+              seen.add(str);
+              baseArr.push(item);
+              changed = true;
+            }
+          });
+          remoteData[key] = baseArr;
+        } else if (locVal && typeof locVal === 'object' && !remVal) {
+          remoteData[key] = locVal;
+          changed = true;
         }
       });
 
-      if (addedCount > 0) {
-        localStorage.setItem(store.key, JSON.stringify(store.list));
-        lastKnownCount = store.list.length;
-
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof renderRecords === 'function') renderRecords();
-        if (typeof updateStandaloneChart === 'function') updateStandaloneChart();
+      if (changed) {
+        await fetch(SYNC_ENDPOINT, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(remoteData)
+        });
       }
     } catch (e) {}
   }
 
-  syncFromFirebase();
-  setInterval(pushNewRecordToFirebase, 1500);
-  setInterval(syncFromFirebase, 5000);
+  async function pullRemoteChangesToLocal() {
+    try {
+      const res = await fetch(SYNC_ENDPOINT + '?t=' + Date.now());
+      const remoteData = await res.json();
+      if (!remoteData || typeof remoteData !== 'object') return;
+
+      let updatedAny = false;
+      isApplyingRemote = true;
+
+      Object.keys(remoteData).forEach(function(key) {
+        const remVal = remoteData[key];
+        if (!Array.isArray(remVal)) return;
+
+        let locArr = [];
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw) locArr = JSON.parse(raw);
+          if (!Array.isArray(locArr)) locArr = [];
+        } catch (e) { locArr = []; }
+
+        const seen = new Set(locArr.map(item => JSON.stringify(item)));
+        let added = 0;
+        remVal.forEach(function(item) {
+          const str = JSON.stringify(item);
+          if (!seen.has(str)) {
+            seen.add(str);
+            locArr.push(item);
+            added++;
+          }
+        });
+
+        if (added > 0) {
+          origSetItem(key, JSON.stringify(locArr));
+          updatedAny = true;
+        }
+      });
+
+      isApplyingRemote = false;
+
+      if (updatedAny) {
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderRecords === 'function') renderRecords();
+        if (typeof renderStudents === 'function') renderStudents();
+        if (typeof updateStandaloneChart === 'function') updateStandaloneChart();
+      }
+    } catch (e) {
+      isApplyingRemote = false;
+    }
+  }
+
+  // Ямар ч төхөөрөмж дээр шинэ өгөгдөл хадгалагдмагц 0.6 секундийн дараа Firebase руу шууд илгээнэ
+  localStorage.setItem = function(key, value) {
+    origSetItem(key, value);
+    if (!isApplyingRemote) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushLocalChangesToFirebase, 600);
+    }
+  };
+
+  // Хуудас нээгдэхэд шууд татаж, шинэ бүртгэл байвал илгээнэ
+  pullRemoteChangesToLocal().then(pushLocalChangesToFirebase);
+  setInterval(pullRemoteChangesToLocal, 4000);
 })();
 </script>
 </body>
