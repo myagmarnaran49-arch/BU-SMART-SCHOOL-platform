@@ -4875,119 +4875,123 @@ function renderFourStepsAnalysis() {
     win.document.close();
   };
 
- // Зүүн буланд хөвж байгаа 3 товчийг цуглуулж, дээр нь "📈 Нэгдсэн График"-ийг нэмээд
-  // 4-үүлэнг нь "📊 Багшийн анализ ба тайлан" мөрөнд нэг эгнээнд зэрэгцүүлж оруулах
-  function buildTopAnalysisToolbar() {
+ // Хуучин зүүн доод буланд анивчиж гарч ирдэг хөвдөг товчнуудыг CSS-ээр бүрмөсөн нууна
+  if (!document.getElementById('rcCleanTopBarCss')) {
+    const st = document.createElement('style');
+    st.id = 'rcCleanTopBarCss';
+    st.textContent = `
+      body > button[style*="fixed"],
+      body > div[style*="fixed"] > button,
+      #btnOpenStandaloneChart,
+      #btnOpenTeacherNote,
+      #floatingMonthlyAnalysisBtn {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+      #rcUnifiedTopAnalysisBar button {
+        display: inline-flex !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        position: static !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // "📊 Багшийн анализ ба тайлан" мөрөн дээр 4 товчийг нэг эгнээнд, ямар ч анивчилтгүй байрлуулах
+  function renderCleanTopAnalysisBar() {
     if (!document.body) return;
 
-    // Хуучин илүү товчнууд байвал устгана
-    ['rcOpenChartFallbackBtn', 'btnOpenStandaloneChart', 'rcMiddleGreenChartBtn', 'rcPillStandaloneChartBtn'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
+    const allBtns = Array.from(document.querySelectorAll('button')).filter(b =>
+      !b.closest('#standaloneChartModal') && !b.closest('#rcUnifiedTopAnalysisBar')
+    );
+
+    const origStep4 = allBtns.find(b => (b.textContent || '').includes('4 Алхамт анализ'));
+    const origConclusion = allBtns.find(b => (b.textContent || '').includes('Багшийн дүгнэлт'));
+    const origMonthlyAI = allBtns.find(b => (b.textContent || '').includes('Сарын эцсийн AI Анализ'));
+
+    // Багшийн хуудас нээгдээгүй бол самбарыг нууна
+    if (!origStep4 && !origConclusion && !origMonthlyAI) {
+      const existing = document.getElementById('rcUnifiedTopAnalysisBar');
+      if (existing) existing.remove();
+      return;
+    }
+
+    // Дээд талын "Багшийн анализ ба тайлан" хайрцгийг олно
+    let hostSection = Array.from(document.querySelectorAll('div, section, header')).find(el =>
+      !el.closest('#rcUnifiedTopAnalysisBar') &&
+      (el.textContent || '').includes('Багшийн анализ ба тайлан') &&
+      el.offsetHeight > 25 && el.offsetHeight < 250
+    );
+
+    if (!hostSection) return;
+
+    // Тэр хайрцаг доторх хуучин товчнуудыг нууна (давхардахгүйн тулд)
+    hostSection.querySelectorAll('button').forEach(b => {
+      if (!b.closest('#rcUnifiedTopAnalysisBar')) {
+        b.style.display = 'none';
+      }
     });
 
-    const allBtns = Array.from(document.querySelectorAll('button')).filter(b => !b.closest('#standaloneChartModal'));
-    const btnStep4 = allBtns.find(b => (b.textContent || '').includes('4 Алхамт анализ'));
-    const btnConclusion = allBtns.find(b => (b.textContent || '').includes('Багшийн дүгнэлт'));
-    const btnMonthlyAI = allBtns.find(b => (b.textContent || '').includes('Сарын эцсийн AI Анализ'));
-
-    // Эдгээр товч байхгүй (жишээ нь сурагчийн хуудас дээр) бол зогсоно
-    if (!btnStep4 && !btnConclusion && !btnMonthlyAI) return;
-
-    // Дээд талын "Багшийн анализ ба тайлан" мөр эсвэл багшийн хэсгийн дээд хэсгийг олно
-    let hostSection = Array.from(document.querySelectorAll('div, section, header')).find(el => {
-      const txt = (el.textContent || '');
-      return txt.includes('Багшийн анализ ба тайлан') && el.offsetHeight > 30 && el.offsetHeight < 220;
-    });
-
-    // Хэрэв "Багшийн анализ ба тайлан" мөр олдвол баруун талд нь нэг мөр болгож суулгана
     let bar = document.getElementById('rcUnifiedTopAnalysisBar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'rcUnifiedTopAnalysisBar';
       bar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:flex-end;';
+
+      function createPill(id, label, gradient, shadow, clickHandler) {
+        const b = document.createElement('button');
+        b.id = id;
+        b.type = 'button';
+        b.innerHTML = label;
+        b.style.cssText = `
+          padding: 10px 18px;
+          border-radius: 9999px;
+          border: none;
+          background: ${gradient};
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 13px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          box-shadow: ${shadow};
+        `;
+        b.onclick = clickHandler;
+        return b;
+      }
+
+      bar.appendChild(createPill('rcCleanBtnStep4', '🧩 4 Алхамт анализ', 'linear-gradient(135deg, #8b5cf6, #7c3aed)', '0 4px 12px rgba(124, 58, 237, 0.25)', () => {
+        if (origStep4) origStep4.click();
+      }));
+
+      bar.appendChild(createPill('rcCleanBtnChart', '📈 Нэгдсэн График', 'linear-gradient(135deg, #10b981, #059669)', '0 4px 12px rgba(5, 150, 105, 0.25)', () => {
+        window.openStandaloneChartModal();
+      }));
+
+      bar.appendChild(createPill('rcCleanBtnConclusion', '✍️ Багшийн дүгнэлт', 'linear-gradient(135deg, #f97316, #ea580c)', '0 4px 12px rgba(234, 88, 12, 0.25)', () => {
+        if (origConclusion) origConclusion.click();
+      }));
+
+      bar.appendChild(createPill('rcCleanBtnMonthlyAI', '📊 Сарын эцсийн AI Анализ', 'linear-gradient(135deg, #6366f1, #4f46e5)', '0 4px 12px rgba(79, 70, 229, 0.25)', () => {
+        if (origMonthlyAI) origMonthlyAI.click();
+      }));
     }
 
-    if (hostSection) {
+    if (bar.parentElement !== hostSection) {
       hostSection.style.display = 'flex';
       hostSection.style.flexWrap = 'wrap';
       hostSection.style.alignItems = 'center';
       hostSection.style.justifyContent = 'space-between';
       hostSection.style.gap = '12px';
-      if (bar.parentElement !== hostSection) {
-        hostSection.appendChild(bar);
-      }
-    } else {
-      // Хэрэв тэр мөр хараахан зурагдаагүй бол Багшийн тайлангийн дээд талд байрлуулна
-      const teacherAnchor = Array.from(document.querySelectorAll('h1, h2, h3, div')).find(el =>
-        el.children.length === 0 && (el.textContent || '').trim().includes('Багшийн') && el.offsetParent !== null
-      );
-      if (teacherAnchor && teacherAnchor.parentElement && bar.parentElement !== teacherAnchor.parentElement) {
-        bar.style.margin = '10px 0';
-        bar.style.padding = '12px 16px';
-        bar.style.background = '#ffffff';
-        bar.style.borderRadius = '20px';
-        bar.style.border = '1px solid #e2e8f0';
-        teacherAnchor.parentElement.insertBefore(bar, teacherAnchor.nextSibling);
-      }
-    }
-
-    // 4 товчны нэгдсэн загвар (хөвдөг position:fixed шинжийг нь арилгаж мөрөнд суулгана)
-    function stylePill(btn, gradientCss, shadowCss) {
-      if (!btn) return;
-      btn.style.position = 'static';
-      btn.style.left = 'auto';
-      btn.style.right = 'auto';
-      btn.style.top = 'auto';
-      btn.style.bottom = 'auto';
-      btn.style.margin = '0';
-      btn.style.padding = '10px 18px';
-      btn.style.borderRadius = '9999px';
-      btn.style.border = 'none';
-      btn.style.background = gradientCss;
-      btn.style.color = '#ffffff';
-      btn.style.fontWeight = '800';
-      btn.style.fontSize = '13px';
-      btn.style.display = 'inline-flex';
-      btn.style.alignItems = 'center';
-      btn.style.gap = '6px';
-      btn.style.cursor = 'pointer';
-      btn.style.boxShadow = shadowCss;
-    }
-
-    // 1. 🧩 4 Алхамт анализ
-    if (btnStep4) {
-      stylePill(btnStep4, 'linear-gradient(135deg, #8b5cf6, #7c3aed)', '0 4px 12px rgba(124, 58, 237, 0.25)');
-      if (btnStep4.parentElement !== bar) bar.appendChild(btnStep4);
-    }
-
-    // 2. 📈 Нэгдсэн График (яг дунд нь)
-    let btnChart = document.getElementById('rcInlineAnalysisChartBtn');
-    if (!btnChart) {
-      btnChart = document.createElement('button');
-      btnChart.id = 'rcInlineAnalysisChartBtn';
-      btnChart.type = 'button';
-      btnChart.innerHTML = '📈 Нэгдсэн График';
-      btnChart.onclick = window.openStandaloneChartModal;
-    }
-    stylePill(btnChart, 'linear-gradient(135deg, #10b981, #059669)', '0 4px 12px rgba(5, 150, 105, 0.25)');
-    if (btnChart.parentElement !== bar) bar.appendChild(btnChart);
-
-    // 3. ✍️ Багшийн дүгнэлт
-    if (btnConclusion) {
-      stylePill(btnConclusion, 'linear-gradient(135deg, #f97316, #ea580c)', '0 4px 12px rgba(234, 88, 12, 0.25)');
-      if (btnConclusion.parentElement !== bar) bar.appendChild(btnConclusion);
-    }
-
-    // 4. 📊 Сарын эцсийн AI Анализ
-    if (btnMonthlyAI) {
-      stylePill(btnMonthlyAI, 'linear-gradient(135deg, #6366f1, #4f46e5)', '0 4px 12px rgba(79, 70, 229, 0.25)');
-      if (btnMonthlyAI.parentElement !== bar) bar.appendChild(btnMonthlyAI);
+      hostSection.appendChild(bar);
     }
   }
 
-  buildTopAnalysisToolbar();
-  setInterval(buildTopAnalysisToolbar, 700);
+  renderCleanTopAnalysisBar();
+  setInterval(renderCleanTopAnalysisBar, 600);
 })();
 </script>
 </body>
