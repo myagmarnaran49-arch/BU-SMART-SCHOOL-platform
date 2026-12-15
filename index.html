@@ -4677,27 +4677,43 @@ function renderFourStepsAnalysis() {
     return 0;
   }
 
-  // 8-р анги болон 9-р ангийг ялгаж тааруулна (харин "Дунд анги" гэж ерөнхий бичсэн бол 8, 9 аль алинд нь харуулна)
+// 9-р ангид хамаарах 4 үндсэн дасгал
+  const GRADE_9_TASKS = [
+    'зүйр цэцэн үгс',
+    'хөхөө өвөл',
+    'хээр талын ганц улиас',
+    'аавын хүү аашинд'
+  ];
+
+  function isGrade9TaskTitle(title) {
+    const t = String(title || '').trim().toLowerCase();
+    if (!t) return false;
+    return GRADE_9_TASKS.some(k => t.includes(k));
+  }
+
   function matchGradeValue(gRaw, gradeVal, titleHint) {
     if (!gradeVal || gradeVal === 'all') return true;
     const gStr = String(gRaw || '').trim().toLowerCase();
     const tStr = String(titleHint || '').trim().toLowerCase();
-    const combined = gStr + ' ' + tStr;
 
+    if (gradeVal === '9') {
+      if (isGrade9TaskTitle(tStr)) return true;
+      if (tStr.includes('8-р анги') || gStr.includes('8')) return false;
+      return gStr.includes('9');
+    }
+
+    const combined = gStr + ' ' + tStr;
     const numMatch = combined.match(/(\d+)\s*-?\s*р\s*анги/) || gStr.match(/\d+/);
-    const num = numMatch ? numMatch[1] || numMatch[0] : '';
+    const num = numMatch ? (numMatch[1] || numMatch[0]) : '';
 
     if (gradeVal === '3') {
       if (num) return num === '3';
       return !gStr || gStr.includes('бага');
     }
     if (gradeVal === '8') {
+      if (isGrade9TaskTitle(tStr)) return false;
       if (num) return num === '8';
-      return !gStr || gStr.includes('дунд');
-    }
-    if (gradeVal === '9') {
-      if (num) return num === '9';
-      return !gStr || gStr.includes('дунд');
+      return gStr.includes('8');
     }
     if (gradeVal === '12') {
       if (num) return num === '12';
@@ -4740,17 +4756,33 @@ function renderFourStepsAnalysis() {
     const gradeVal = document.getElementById('scGradeSelect')?.value || 'all';
     if (!taskSel) return;
     const prev = taskSel.value;
-    const allP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title));
+
+    let filteredP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title));
+
+    if (gradeVal === '9') {
+      const mustHave = [
+        'Зүйр цэцэн үгс',
+        'Хөхөө өвөл',
+        'Хээр талын ганц улиас',
+        'Аавын хүү аашинд'
+      ];
+      mustHave.forEach(m => {
+        const ml = m.toLowerCase();
+        if (!filteredP.some(p => p.title.toLowerCase().includes(ml))) {
+          filteredP.push({ id: m, title: m, grade: '9' });
+        }
+      });
+    }
+
     taskSel.innerHTML = '<option value="__ALL__">Бүх дасгалыг харьцуулах</option>';
-    allP.forEach(p => {
+    filteredP.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.title;
       opt.textContent = p.title;
       taskSel.appendChild(opt);
     });
-    if (allP.some(p => p.title === prev)) taskSel.value = prev;
+    if (filteredP.some(p => p.title === prev)) taskSel.value = prev;
   };
-
   window.onScModeChange = function() {
     const mode = document.getElementById('scModeSelect')?.value;
     const wrap = document.getElementById('scTaskFilterWrap');
