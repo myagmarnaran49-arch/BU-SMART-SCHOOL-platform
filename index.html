@@ -5353,5 +5353,19 @@ async function generateCombinedRecommendation() {
   }
 }
 </script>
+    <script>
+// Ижил ID-тай давхардсан хуучин monthlyAnalysisModal цонх байвал устгаж, зөвхөн сүүлийн цэвэр хувилбарыг үлдээх
+(function fixDuplicateAnalysisModal() {
+  const modals = document.querySelectorAll('#monthlyAnalysisModal');
+  if (modals.length > 1) {
+    for (let i = 0; i < modals.length - 1; i++) {
+      modals[i].remove();
+    }
+  }
+  if (typeof populateAnalysisFilters === 'function') {
+    populateAnalysisFilters();
+  }
+})();
+</script>
 </body>
 </html>
