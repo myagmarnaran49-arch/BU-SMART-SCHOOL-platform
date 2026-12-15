@@ -4551,10 +4551,10 @@ function populateScTaskDropdown() {
   }
 }
 
-function onScModeChange() {
+  function onScModeChange() {
   const mode = document.getElementById('scModeSelect').value;
   const wrap = document.getElementById('scTaskFilterWrap');
-  if (wrap) wrap.style.display = (mode === 'tasks') ? 'block' : 'none';
+  if (wrap) wrap.style.display = (mode === 'tasks' || mode === 'students') ? 'block' : 'none';
   updateStandaloneChart();
 }
 
@@ -4606,7 +4606,7 @@ function updateStandaloneChart() {
     return isAllowedTopicForGrade(grade, getScTaskName(r));
   });
 
-  if (mode === 'tasks' && selectedTask !== '__ALL__') {
+  if ((mode === 'tasks' || mode === 'students') && selectedTask !== '__ALL__') {
     recs = recs.filter(function(r) { return matchAllowedTopic(getScTaskName(r), selectedTask); });
   }
 
