@@ -5353,8 +5353,8 @@ async function generateCombinedRecommendation() {
   }
 }
 </script>
-    <script>
-// Ижил ID-тай давхардсан хуучин monthlyAnalysisModal цонх байвал устгаж, зөвхөн сүүлийн цэвэр хувилбарыг үлдээх
+<script>
+// 1. Хуучин давхардсан цонхыг цэвэрлэж, 2. Шинэ цонхонд "Нэгтгэсэн зөвлөмж" товчийг автоматаар оруулах
 (function fixDuplicateAnalysisModal() {
   const modals = document.querySelectorAll('#monthlyAnalysisModal');
   if (modals.length > 1) {
@@ -5362,6 +5362,26 @@ async function generateCombinedRecommendation() {
       modals[i].remove();
     }
   }
+
+  const activeModal = document.getElementById('monthlyAnalysisModal');
+  if (activeModal && !document.getElementById('btnCombinedAdvice')) {
+    const reportBox = activeModal.querySelector('#monthlyAiReportBox');
+    if (reportBox && reportBox.parentNode) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'space-y-3 pt-1';
+      wrapper.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" id="btnCombinedAdvice" onclick="generateCombinedRecommendation()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs shadow-md transition cursor-pointer">
+                📌 AI Анализ + Багшийн дүгнэлтээс зөвлөмж гаргах
+            </button>
+            <span id="combinedSourceHint" class="text-[11px] font-bold text-slate-500"></span>
+        </div>
+        <div id="combinedAdviceBox" class="hidden p-5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
+      `;
+      reportBox.parentNode.insertBefore(wrapper, reportBox.nextSibling);
+    }
+  }
+
   if (typeof populateAnalysisFilters === 'function') {
     populateAnalysisFilters();
   }
