@@ -4359,132 +4359,7 @@ function renderFourStepsAnalysis() {
 }
 </script>
     <!-- ===================================================================== -->
-<!-- "СУРАГЧ ТУС БҮРЭЭР" ҮЕД "3. ДАСГАЛ СОНГОХ" ШҮҮЛТҮҮРИЙГ АЖИЛЛУУЛАХ      -->
-<!-- ===================================================================== -->
-<script>
-(function() {
-  function hookStandaloneStudentTasks() {
-    const modeSel = document.getElementById('scModeSelect');
-    const taskWrap = document.getElementById('scTaskFilterWrap');
-    const taskSel = document.getElementById('scTaskSelect');
-    if (!modeSel || !taskWrap || !taskSel) return;
-
-    // 1. onScModeChange функцийг шинэчилж, "students" үед 3. Дасгал сонгох цонхыг ил байлгана
-    if (typeof window.onScModeChange === 'function' && !window.onScModeChange._patched) {
-      const origOnModeChange = window.onScModeChange;
-      window.onScModeChange = function() {
-        origOnModeChange.apply(this, arguments);
-        if (modeSel.value === 'students') {
-          taskWrap.style.display = '';
-          if (typeof window.populateScTaskDropdown === 'function') {
-            window.populateScTaskDropdown();
-          }
-          if (typeof window.updateStandaloneChart === 'function') {
-            window.updateStandaloneChart();
-          }
-        }
-      };
-      window.onScModeChange._patched = true;
-    }
-
-    // 2. updateStandaloneChart функцийг шинэчилж, "students" + тодорхой дасгал сонгосон үед шүүж зурна
-    if (typeof window.updateStandaloneChart === 'function' && !window.updateStandaloneChart._patched) {
-      const origUpdateChart = window.updateStandaloneChart;
-      window.updateStandaloneChart = function() {
-        if (modeSel.value === 'students') {
-          taskWrap.style.display = '';
-          const selectedTask = taskSel.value;
-          if (selectedTask && selectedTask !== '__ALL__') {
-            drawSingleTaskByStudents(selectedTask);
-            return;
-          }
-        }
-        origUpdateChart.apply(this, arguments);
-      };
-      window.updateStandaloneChart._patched = true;
-    }
-  }
-
-  function drawSingleTaskByStudents(selectedTask) {
-    const gradeSel = document.getElementById('scGradeSelect');
-    const gradeVal = gradeSel ? gradeSel.value : 'all';
-
-    let recs = [];
-    try {
-      recs = JSON.parse(localStorage.getItem('rc_platform_records_v3') || '[]');
-    } catch (e) {}
-
-    // Ангиар шүүх
-    if (gradeVal !== 'all') {
-      recs = recs.filter(r => String(r.grade || r.classGrade || r.level || '') === String(gradeVal));
-    }
-
-    // Сонгосон дасгалаар шүүх
-    recs = recs.filter(r => {
-      const t = String(r.passageTitle || r.title || r.passageId || '');
-      return t === selectedTask || String(r.passageId || '') === selectedTask;
-    });
-
-    // Сурагч тус бүрээр нэгтгэх (хамгийн сайн оноогоор)
-    const byStudent = {};
-    recs.forEach(r => {
-      const name = (r.studentName || r.name || 'Нэргүй').trim();
-      const pct = Number(r.pct ?? r.comprehension ?? r.score ?? 0);
-      const wpm = Number(r.wpm ?? r.speed ?? 0);
-      if (!byStudent[name] || pct >= byStudent[name].pct) {
-        byStudent[name] = { name, pct, wpm };
-      }
-    });
-
-    const list = Object.values(byStudent).sort((a, b) => b.pct - a.pct || b.wpm - a.wpm);
-
-    // Статистик картууд шинэчлэх
-    const countEl = document.getElementById('scStatCount');
-    const pctEl = document.getElementById('scStatPct');
-    const wpmEl = document.getElementById('scStatWpm');
-    const titleEl = document.getElementById('scChartTitle');
-    const emptyEl = document.getElementById('scEmptyMsg');
-    const canvas = document.getElementById('scMainCanvas');
-
-    const avgPct = recs.length ? Math.round(recs.reduce((s, r) => s + Number(r.pct ?? r.comprehension ?? r.score ?? 0), 0) / recs.length) : 0;
-    const avgWpm = recs.length ? Math.round(recs.reduce((s, r) => s + Number(r.wpm ?? r.speed ?? 0), 0) / recs.length) : 0;
-
-    if (countEl) countEl.textContent = recs.length + ' удаа';
-    if (pctEl) pctEl.textContent = avgPct + '%';
-    if (wpmEl) wpmEl.textContent = avgWpm + ' үг/мин';
-    if (titleEl) titleEl.textContent = '📖 "' + selectedTask + '" — Сурагч тус бүрийн дүн (' + list.length + ' сурагч)';
-
-    if (list.length === 0) {
-      if (emptyEl) emptyEl.style.display = 'block';
-      if (canvas) canvas.style.display = 'none';
-      return;
-    } else {
-      if (emptyEl) emptyEl.style.display = 'none';
-      if (canvas) canvas.style.display = 'block';
-    }
-
-    if (window.Chart && canvas) {
-      const existing = Chart.getChart(canvas);
-      if (existing) {
-        existing.data.labels = list.map(x => x.name);
-        if (existing.data.datasets[0]) {
-          existing.data.datasets[0].data = list.map(x => Math.round(x.pct));
-          existing.data.datasets[0].backgroundColor = list.map(x => x.pct >= 85 ? '#10b981' : (x.pct >= 70 ? '#fbbf24' : '#f43f5e'));
-        }
-        if (existing.data.datasets[1]) {
-          existing.data.datasets[1].data = list.map(x => Math.round(x.wpm));
-        }
-        existing.update();
-      }
-    }
-  }
-
-  hookStandaloneStudentTasks();
-  setInterval(hookStandaloneStudentTasks, 500);
-})();
-</script>
- <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (8, 9-Р АНГИ ТУСДАА + БҮРЭН ЗАСВАР)    -->
+<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (СЭРГЭЭСЭН БҮРЭН ХУВИЛБАР)             -->
 <!-- ===================================================================== -->
 <div id="standaloneChartModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -4496,12 +4371,7 @@ function renderFourStepsAnalysis() {
           <p class="text-xs text-slate-500">Анги, харьцуулах хэлбэр болон даалгавар (дасгал) тус бүрээр шүүж харах</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="printStandaloneChart()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer shadow-sm">
-          🖨️ Хэвлэх / PDF
-        </button>
-        <button type="button" onclick="document.getElementById('standaloneChartModal').style.display='none'" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
-      </div>
+      <button type="button" onclick="document.getElementById('standaloneChartModal').style.display='none'" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
@@ -4511,15 +4381,14 @@ function renderFourStepsAnalysis() {
           <option value="all">Бүх анги (Нийт)</option>
           <option value="3">3-р анги</option>
           <option value="8">8-р анги</option>
-          <option value="9">9-р анги</option>
           <option value="12">12-р анги</option>
         </select>
       </div>
       <div>
         <label class="block text-xs font-extrabold text-slate-700 mb-1">2. Харьцуулах хэлбэр:</label>
         <select id="scModeSelect" onchange="onScModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
-          <option value="students">👥 Сурагч тус бүрээр</option>
           <option value="tasks">📚 Даалгавар (Дасгал) тус бүрээр</option>
+          <option value="students">👥 Сурагч тус бүрээр</option>
           <option value="levels">🎯 Түвшингийн хуваарилалт (Дугуй)</option>
         </select>
       </div>
@@ -4560,7 +4429,7 @@ function renderFourStepsAnalysis() {
           <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> < 70% Анхаарах</span>
         </div>
       </div>
-      <div style="position:relative; width:100%; height:330px;">
+      <div style="position:relative; width:100%; height:310px;">
         <canvas id="scMainCanvas"></canvas>
       </div>
       <div id="scEmptyMsg" style="display:none;" class="text-center py-8 text-xs font-bold text-slate-500">
@@ -4572,506 +4441,713 @@ function renderFourStepsAnalysis() {
 
 <script>
 (function() {
-  const FB_URL = 'https://smart-e2729-default-rtdb.firebaseio.com/rc_platform_cloud_v3.json';
-  let scChartInstance = null;
+  function initStandaloneChartBtn() {
+    if (document.getElementById('btnOpenStandaloneChart')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btnOpenStandaloneChart';
+    btn.type = 'button';
+    btn.textContent = '📈 Нэгдсэн График';
+    btn.style.cssText = 'position:fixed; bottom:124px; left:24px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #10b981); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer;';
+    btn.onclick = function() {
+      const m = document.getElementById('standaloneChartModal');
+      if (!m) return;
+      m.style.display = 'flex';
+      syncAndDrawStandaloneChart();
+    };
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initStandaloneChartBtn);
+  } else {
+    initStandaloneChartBtn();
+  }
+  setInterval(initStandaloneChartBtn, 1500);
+})();
 
-  function getScRecords() {
-    try {
-      const raw = JSON.parse(localStorage.getItem('rc_platform_records_v3') || '[]');
-      const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
-      return arr.filter(r => r && typeof r === 'object');
-    } catch (e) { return []; }
+let scChartInstance = null;
+
+function getScRecords() {
+  if (typeof getRecords === 'function') return getRecords();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const val = localStorage.getItem(localStorage.key(i));
+      if (val && val.startsWith('[') && val.includes('"student"')) return JSON.parse(val);
+    }
+  } catch (e) {}
+  return [];
+}
+
+function getScTaskName(r) {
+  return String(r.title || r.textTitle || r.passageTitle || r.passage || 'Нэргүй дасгал').trim();
+}
+
+function populateScTaskDropdown() {
+  const grade = document.getElementById('scGradeSelect').value;
+  const taskSelect = document.getElementById('scTaskSelect');
+  if (!taskSelect) return;
+
+  const prevVal = taskSelect.value;
+  const recs = getScRecords().filter(function(r) {
+    if (grade === 'all') return true;
+    const m = String(r.className || '').match(/\d+/);
+    return m && m[0] === grade;
+  });
+
+  const taskCounts = new Map();
+  recs.forEach(function(r) {
+    const t = getScTaskName(r);
+    taskCounts.set(t, (taskCounts.get(t) || 0) + 1);
+  });
+
+  taskSelect.innerHTML = '';
+  const allOpt = document.createElement('option');
+  allOpt.value = '__ALL__';
+  allOpt.textContent = '📚 Бүх дасгалыг харьцуулах (' + taskCounts.size + ')';
+  taskSelect.appendChild(allOpt);
+
+  Array.from(taskCounts.entries()).forEach(function(entry, idx) {
+    const opt = document.createElement('option');
+    opt.value = entry[0];
+    opt.textContent = (idx + 1) + '. ' + entry[0] + ' (' + entry[1] + ' сурагч)';
+    taskSelect.appendChild(opt);
+  });
+
+  if (Array.from(taskSelect.options).some(function(o) { return o.value === prevVal; })) {
+    taskSelect.value = prevVal;
+  }
+}
+
+function onScModeChange() {
+  const mode = document.getElementById('scModeSelect').value;
+  const wrap = document.getElementById('scTaskFilterWrap');
+  if (wrap) wrap.style.display = (mode === 'tasks') ? 'block' : 'none';
+  updateStandaloneChart();
+}
+
+async function syncAndDrawStandaloneChart() {
+  populateScTaskDropdown();
+  updateStandaloneChart();
+  const sheetUrl = localStorage.getItem('bu_google_sheet_url') || '';
+  if (!sheetUrl) return;
+  try {
+    const res = await fetch(sheetUrl);
+    const data = await res.json();
+    if (data && Array.isArray(data.records) && data.records.length > 0) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const val = localStorage.getItem(k);
+        if (val && val.startsWith('[') && val.includes('"student"')) {
+          localStorage.setItem(k, JSON.stringify(data.records));
+          break;
+        }
+      }
+      populateScTaskDropdown();
+      updateStandaloneChart();
+    }
+  } catch (e) {}
+}
+
+function updateStandaloneChart() {
+  if (typeof Chart === 'undefined') {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
+    s.onload = updateStandaloneChart;
+    document.head.appendChild(s);
+    return;
   }
 
-  function getAllPassagesList() {
-    const list = [];
-    const seen = new Set();
-    function addP(p) {
-      if (!p || typeof p !== 'object') return;
-      const title = String(p.title || p.name || p.passageTitle || '').trim();
-      if (!title || seen.has(title)) return;
-      seen.add(title);
-      list.push({
-        id: String(p.id || title),
-        title: title,
-        grade: String(p.grade ?? p.level ?? p.classGrade ?? '')
-      });
-    }
-    ['PASSAGES', 'DEFAULT_PASSAGES', 'BUILT_IN_PASSAGES', 'READING_PASSAGES', 'TEXTS'].forEach(key => {
-      if (Array.isArray(window[key])) window[key].forEach(addP);
+  const grade = document.getElementById('scGradeSelect').value;
+  const mode = document.getElementById('scModeSelect').value;
+  const selectedTask = document.getElementById('scTaskSelect')?.value || '__ALL__';
+  const canvas = document.getElementById('scMainCanvas');
+  const emptyMsg = document.getElementById('scEmptyMsg');
+  const titleEl = document.getElementById('scChartTitle');
+
+  const all = getScRecords();
+  let recs = all.filter(function(r) {
+    if (grade === 'all') return true;
+    const m = String(r.className || '').match(/\d+/);
+    return m && m[0] === grade;
+  });
+
+  if (mode === 'tasks' && selectedTask !== '__ALL__') {
+    recs = recs.filter(function(r) { return getScTaskName(r) === selectedTask; });
+  }
+
+  document.getElementById('scStatCount').textContent = recs.length + ' удаа';
+  document.getElementById('scStatPct').textContent = recs.length
+    ? Math.round(recs.reduce(function(s, r) { return s + Number(r.percent || 0); }, 0) / recs.length) + '%'
+    : '0%';
+  document.getElementById('scStatWpm').textContent = recs.length
+    ? Math.round(recs.reduce(function(s, r) { return s + Number(r.wpm || 0); }, 0) / recs.length) + ' үг/мин'
+    : '0 үг/мин';
+
+  if (scChartInstance) scChartInstance.destroy();
+
+  if (recs.length === 0) {
+    canvas.style.display = 'none';
+    emptyMsg.style.display = 'block';
+    return;
+  }
+  canvas.style.display = 'block';
+  emptyMsg.style.display = 'none';
+
+  const gradeLabel = grade === 'all' ? 'Бүх анги' : grade + '-р анги';
+  const colorOf = function(p) {
+    return p >= 85 ? 'rgba(16, 185, 129, 0.85)' : (p >= 70 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(244, 63, 94, 0.85)');
+  };
+
+  if (mode === 'levels') {
+    let high = 0, mid = 0, low = 0;
+    recs.forEach(function(r) {
+      const p = Number(r.percent || 0);
+      if (p >= 85) high++; else if (p >= 70) mid++; else low++;
     });
-    try {
-      const raw = JSON.parse(localStorage.getItem('rc_platform_custom_passages_v3') || '[]');
-      const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
-      arr.forEach(addP);
-    } catch (e) {}
-    getScRecords().forEach(r => {
-      const title = String(r.passageTitle || r.title || r.textTitle || '').trim();
-      if (title && !seen.has(title)) {
-        seen.add(title);
-        list.push({
-          id: String(r.passageId || title),
-          title: title,
-          grade: String(r.grade ?? r.classGrade ?? r.level ?? '')
+    titleEl.textContent = '🎯 ' + gradeLabel + ': Гүйцэтгэлийн түвшингийн эзлэх хувь';
+    scChartInstance = new Chart(canvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Сайн (≥ 85%)', 'Дунд (70–84%)', 'Анхаарах (< 70%)'],
+        datasets: [{ data: [high, mid, low], backgroundColor: ['#10b981', '#fbbf24', '#f43f5e'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+    return;
+  }
+
+  const isSingleTask = (mode === 'tasks' && selectedTask !== '__ALL__');
+  const groups = {};
+  recs.forEach(function(r) {
+    const key = (mode === 'tasks' && !isSingleTask)
+      ? getScTaskName(r)
+      : (String(r.student || 'Сурагч').trim() + ' (' + String(r.className || '').trim() + ')');
+    if (!groups[key]) groups[key] = { count: 0, pct: 0, wpm: 0 };
+    groups[key].count++;
+    groups[key].pct += Number(r.percent || 0);
+    groups[key].wpm += Number(r.wpm || 0);
+  });
+
+  const list = Object.entries(groups).map(function(e) {
+    return {
+      label: e[0].slice(0, 24),
+      avgPct: Math.round(e[1].pct / e[1].count),
+      avgWpm: Math.round(e[1].wpm / e[1].count)
+    };
+  }).sort(function(a, b) { return b.avgPct - a.avgPct; });
+
+  if (isSingleTask) {
+    titleEl.textContent = '📖 "' + selectedTask + '" дасгалын сурагч тус бүрийн дүн';
+  } else if (mode === 'tasks') {
+    titleEl.textContent = '📚 ' + gradeLabel + ': Даалгавар (Дасгал) тус бүрийн харьцуулалт';
+  } else {
+    titleEl.textContent = '👥 ' + gradeLabel + ': Сурагч тус бүрийн дундаж үзүүлэлт';
+  }
+
+  scChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: list.map(function(x) { return x.label; }),
+      datasets: [
+        { label: 'Ойлголт (%)', data: list.map(function(x) { return x.avgPct; }), backgroundColor: list.map(function(x) { return colorOf(x.avgPct); }), yAxisID: 'y' },
+        { label: 'Хурд (үг/мин)', data: list.map(function(x) { return x.avgWpm; }), type: 'line', borderColor: '#4f46e5', backgroundColor: '#4f46e5', yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, title: { display: true, text: 'Ойлголт (%)' } },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Хурд (үг/мин)' } }
+      }
+    }
+  });
+}
+</script>
+   <!-- ===================================================================== -->
+<!-- 4 ТОВЧИЙГ "ТЭРГҮҮЛЭГЧ СУРАГЧИД" ХЭСГИЙН ДООР БАЙРЛУУЛАХ (АЛГА БОЛОХГҮЙ) -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  function isPublicOrStudentScreen() {
+    const bodyText = document.body ? document.body.innerText : '';
+    // Нүүр хуудасны нэвтрэх цонх ил байгаа эсэх
+    if (
+      bodyText.includes('Ангийн сурагчдын нууц кодоор нэвтрэх хамгаалалттай') ||
+      bodyText.includes('Шинэ эх болон дүнгийн мэдээлэл онлайнаар синхрончлогдоно')
+    ) {
+      return true;
+    }
+    // Багшийн дүнгийн хүснэгт байхгүй бөгөөд сурагчийн уншлагын хэсэг ил байгаа эсэх
+    const hasTeacherSigns =
+      bodyText.includes('Тэргүүлэгч') ||
+      bodyText.includes('дүнгийн') ||
+      bodyText.includes('Дүнгийн') ||
+      bodyText.includes('Excel') ||
+      bodyText.includes('CSV') ||
+      bodyText.includes('Багш');
+    return !hasTeacherSigns;
+  }
+
+  function findTargetAnchor() {
+    // 1. Эхлээд "Тэргүүлэгч сурагчид" эсвэл "Тэргүүлэгч" хэсгийг хайх
+    const allEls = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, section, p'));
+    for (let i = 0; i < allEls.length; i++) {
+      const el = allEls[i];
+      if (el.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal, #teacherToolsDock')) continue;
+      if (el.offsetParent === null) continue;
+      const t = (el.textContent || '').trim();
+      if (
+        (t.includes('Тэргүүлэгч сурагчид') || t.includes('Тэргүүлэгч') || t.includes('Шилдэг сурагчид')) &&
+        t.length < 60 &&
+        el.children.length <= 3
+      ) {
+        const card = el.closest('.rounded-2xl, .rounded-3xl, .bg-white, section, .card') || el.parentElement;
+        if (card && card !== document.body && card.offsetHeight < 1000) {
+          return { el: card, position: 'after' };
+        }
+        return { el: el.parentElement || el, position: 'after' };
+      }
+    }
+
+    // 2. Хэрэв тэр гарчиг олдохгүй бол багшийн дүнгийн хүснэгтийн (table) доор байрлуулах
+    const tables = Array.from(document.querySelectorAll('table'));
+    for (let i = 0; i < tables.length; i++) {
+      const tbl = tables[i];
+      if (tbl.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal')) continue;
+      if (tbl.offsetParent !== null) {
+        const wrap = tbl.closest('.overflow-x-auto, .rounded-2xl, .rounded-3xl, .bg-white') || tbl;
+        return { el: wrap, position: 'after' };
+      }
+    }
+
+    return null;
+  }
+
+  function findFourButtons() {
+    const found = [];
+    const seen = new Set();
+    const order = [
+      { id: 'btnOpenFourSteps', label: '4 Алхамт анализ', bg: 'linear-gradient(to right, #7c3aed, #9333ea)' },
+      { id: 'btnOpenStandaloneChart', label: 'Нэгдсэн График', bg: 'linear-gradient(to right, #059669, #10b981)' },
+      { id: 'btnOpenTeacherNote', label: 'Багшийн дүгнэлт', bg: 'linear-gradient(to right, #d97706, #ea580c)' },
+      { id: 'btnOpenMonthlyAnalysis', label: 'Сарын эцсийн AI Анализ', bg: 'linear-gradient(to right, #4f46e5, #6366f1)' }
+    ];
+
+    order.forEach(function(item) {
+      let btn = document.getElementById(item.id);
+      if (!btn) {
+        btn = Array.from(document.querySelectorAll('button')).find(function(b) {
+          return !b.closest('#fourStepsModal, #standaloneChartModal, #teacherNoteModal, #monthlyAnalysisModal, #teacherToolsDock') &&
+                 (b.textContent || '').includes(item.label);
         });
       }
-    });
-    return list;
-  }
-
-  function extractStudentName(r) {
-    if (!r || typeof r !== 'object') return 'Нэргүй';
-    const knownKeys = [
-      'studentName', 'student', 'fullName', 'student_name', 'sName', 'childName',
-      'displayName', 'username', 'userName', 'pupilName', 'learnerName', 'ner', 'name', 'user'
-    ];
-    for (const k of knownKeys) {
-      const v = r[k];
-      if (typeof v === 'string' && v.trim()) return v.trim();
-      if (v && typeof v === 'object') {
-        const sub = v.name || v.fullName || v.studentName || v.displayName;
-        if (typeof sub === 'string' && sub.trim()) return sub.trim();
+      if (btn && !seen.has(btn)) {
+        seen.add(btn);
+        found.push({ btn: btn, bg: item.bg });
       }
-    }
-    const ignoreKeys = new Set(['id', 'passageid', 'passagetitle', 'title', 'texttitle', 'grade', 'level', 'classgrade', 'studentclass', 'date', 'timestamp', 'createdat', 'time', 'mode', 'type']);
-    for (const k of Object.keys(r)) {
-      if (ignoreKeys.has(k.toLowerCase())) continue;
-      const v = r[k];
-      if (typeof v === 'string') {
-        const s = v.trim();
-        if (s.length >= 2 && s.length <= 40 && !/^\d{4}-\d{2}/.test(s) && !/^https?:/.test(s)) {
-          return s;
-        }
-      }
-    }
-    return 'Нэргүй';
-  }
-
-  function extractPct(r) {
-    if (!r || typeof r !== 'object') return 0;
-    const c = parseFloat(r.correct ?? r.correctCount ?? r.right ?? r.hits ?? r.correctAnswers);
-    const t = parseFloat(r.total ?? r.totalQuestions ?? r.questionCount ?? r.questions ?? r.maxScore);
-    if (Number.isFinite(c) && Number.isFinite(t) && t > 0) {
-      return Math.min(100, Math.max(0, Math.round((c / t) * 100)));
-    }
-    const candidates = [
-      r.pct, r.percent, r.percentage, r.comprehension, r.comprehensionPct,
-      r.accuracy, r.scorePct, r.score, r.resultPct, r.avgPct, r.understanding
-    ];
-    for (const raw of candidates) {
-      if (raw === undefined || raw === null || raw === '') continue;
-      const num = parseFloat(String(raw).replace('%', '').trim());
-      if (Number.isFinite(num)) return Math.min(100, Math.max(0, Math.round(num)));
-    }
-    return 0;
-  }
-
-  function extractWpm(r) {
-    if (!r || typeof r !== 'object') return 0;
-    const candidates = [r.wpm, r.speed, r.wordsPerMin, r.readingSpeed, r.avgWpm];
-    for (const raw of candidates) {
-      if (raw === undefined || raw === null || raw === '') continue;
-      const num = parseFloat(String(raw).replace(/[^\d.]/g, ''));
-      if (Number.isFinite(num)) return Math.round(num);
-    }
-    return 0;
-  }
-
-// 9-р ангид хамаарах 4 үндсэн дасгал
-  const GRADE_9_TASKS = [
-    'зүйр цэцэн үг',
-    'хөхөө өвөл',
-    'хээр талын ганц улиас',
-    'аавын хүү аашинд'
-  ];
-
-  function isGrade9TaskTitle(title) {
-    const t = String(title || '').trim().toLowerCase();
-    if (!t) return false;
-    return GRADE_9_TASKS.some(k => t.includes(k));
-  }
-
-  function isGrade9Student(r) {
-    if (!r || typeof r !== 'object') return false;
-    const raw = [
-      r.studentName, r.student, r.fullName, r.name, r.user,
-      r.studentClass, r.className, r.classGrade, r.grade, r.level
-    ].filter(Boolean).join(' ').toLowerCase();
-    return /(?:^|[\s(\[-])9\s*[а-яөүa-z]?(?:$|[\s)\]-]|-р)/.test(raw);
-  }
-
-  function matchGradeValue(gRaw, gradeVal, titleHint, recordObj) {
-    if (!gradeVal || gradeVal === 'all') return true;
-    const gStr = String(gRaw || '').trim().toLowerCase();
-    const tStr = String(titleHint || '').trim().toLowerCase();
-
-    if (gradeVal === '9') {
-      if (recordObj) {
-        if (isGrade9Student(recordObj)) return true;
-        if (isGrade9TaskTitle(tStr)) {
-          const sInfo = String(recordObj.studentName || recordObj.student || recordObj.studentClass || '').toLowerCase();
-          if (/(?:^|[\s(\[-])8\s*[а-яөүa-z]?(?:$|[\s)\]-]|-р)/.test(sInfo)) return false;
-          return true;
-        }
-        return false;
-      }
-      return isGrade9TaskTitle(tStr);
-    }
-
-    const combined = gStr + ' ' + tStr;
-    const numMatch = combined.match(/(\d+)\s*-?\s*р\s*анги/) || gStr.match(/\d+/);
-    const num = numMatch ? (numMatch[1] || numMatch[0]) : '';
-
-    if (gradeVal === '3') {
-      if (num) return num === '3';
-      return !gStr || gStr.includes('бага');
-    }
-    if (gradeVal === '8') {
-      if (isGrade9TaskTitle(tStr)) return false;
-      if (num) return num === '8';
-      return gStr.includes('8');
-    }
-    if (gradeVal === '12') {
-      if (num) return num === '12';
-      return !gStr || gStr.includes('ахлах');
-    }
-    return num === String(gradeVal);
-  }
-
-  function getFilteredRecords(ignoreTask) {
-    const gradeVal = document.getElementById('scGradeSelect')?.value || 'all';
-    const taskVal = document.getElementById('scTaskSelect')?.value || '__ALL__';
-    const allP = getAllPassagesList();
-    const idToTitle = {};
-    const titleToGrade = {};
-    allP.forEach(p => {
-      idToTitle[p.id] = p.title;
-      titleToGrade[p.title] = p.grade;
     });
-
-    let recs = getScRecords().filter(r => {
-      const pid = String(r.passageId || '');
-      const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || '').trim();
-      const rawGrade = r.grade ?? r.classGrade ?? r.level ?? r.studentClass ?? titleToGrade[title] ?? '';
-      return matchGradeValue(rawGrade, gradeVal, title, r);
-    });
-
-    if (!ignoreTask && taskVal !== '__ALL__') {
-      const target = taskVal.trim().toLowerCase();
-      recs = recs.filter(r => {
-        const pid = String(r.passageId || '').trim();
-        const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || pid).trim().toLowerCase();
-        return title === target || pid.toLowerCase() === target || title.includes(target) || target.includes(title);
-      });
-    }
-    return recs;
+    return found;
   }
 
-  window.populateScTaskDropdown = function() {
-    const taskSel = document.getElementById('scTaskSelect');
-    const gradeVal = document.getElementById('scGradeSelect')?.value || 'all';
-    if (!taskSel) return;
-    const prev = taskSel.value;
+  function placeButtonsSafely() {
+    const buttons = findFourButtons();
+    if (buttons.length === 0) return;
 
-    let filteredP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title, null));
+    let dock = document.getElementById('teacherToolsDock');
 
-    if (gradeVal === '9') {
-      const mustHave = [
-        'Зүйр цэцэн үгсийн уран яруу утга',
-        'Хөхөө өвөл',
-        'Хээр талын ганц улиас',
-        'Аавын хүү аашинд'
-      ];
-      mustHave.forEach(m => {
-        const key = m.slice(0, 12).toLowerCase();
-        if (!filteredP.some(p => p.title.toLowerCase().includes(key))) {
-          filteredP.push({ id: m, title: m, grade: '9' });
-        }
-      });
-    }
-
-    taskSel.innerHTML = '<option value="__ALL__">Бүх дасгалыг харьцуулах</option>';
-    filteredP.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.title;
-      opt.textContent = p.title;
-      taskSel.appendChild(opt);
-    });
-    if (filteredP.some(p => p.title === prev)) taskSel.value = prev;
-  };
-  window.onScModeChange = function() {
-    const mode = document.getElementById('scModeSelect')?.value;
-    const wrap = document.getElementById('scTaskFilterWrap');
-    if (wrap) wrap.style.display = mode === 'levels' ? 'none' : '';
-    window.populateScTaskDropdown();
-    window.updateStandaloneChart();
-  };
-
-  window.updateStandaloneChart = function() {
-    const mode = document.getElementById('scModeSelect')?.value || 'students';
-    const taskVal = document.getElementById('scTaskSelect')?.value || '__ALL__';
-    const recs = getFilteredRecords(false);
-    const allP = getAllPassagesList();
-    const idToTitle = {};
-    allP.forEach(p => { idToTitle[p.id] = p.title; });
-
-    const totalRuns = recs.length;
-    const avgPct = totalRuns ? Math.round(recs.reduce((s, r) => s + extractPct(r), 0) / totalRuns) : 0;
-    const avgWpm = totalRuns ? Math.round(recs.reduce((s, r) => s + extractWpm(r), 0) / totalRuns) : 0;
-
-    document.getElementById('scStatCount').textContent = totalRuns + ' удаа';
-    document.getElementById('scStatPct').textContent = (Number.isFinite(avgPct) ? avgPct : 0) + '%';
-    document.getElementById('scStatWpm').textContent = (Number.isFinite(avgWpm) ? avgWpm : 0) + ' үг/мин';
-
-    const emptyEl = document.getElementById('scEmptyMsg');
-    const canvas = document.getElementById('scMainCanvas');
-    const titleEl = document.getElementById('scChartTitle');
-
-    if (totalRuns === 0) {
-      if (emptyEl) emptyEl.style.display = 'block';
-      if (canvas) canvas.style.display = 'none';
-      if (titleEl) titleEl.textContent = '📊 Гүйцэтгэлийн график';
-      return;
-    }
-    if (emptyEl) emptyEl.style.display = 'none';
-    if (canvas) canvas.style.display = 'block';
-
-    if (scChartInstance) {
-      try { scChartInstance.destroy(); } catch (e) {}
-      scChartInstance = null;
-    }
-
-    if (mode === 'levels') {
-      const high = recs.filter(r => extractPct(r) >= 85).length;
-      const mid = recs.filter(r => { const p = extractPct(r); return p >= 70 && p < 85; }).length;
-      const low = recs.filter(r => extractPct(r) < 70).length;
-      titleEl.textContent = '🎯 Түвшингийн хуваарилалт';
-      scChartInstance = new Chart(canvas, {
-        type: 'doughnut',
-        data: {
-          labels: ['Сайн (≥85%)', 'Дунд (70-84%)', 'Анхаарах (<70%)'],
-          datasets: [{ data: [high, mid, low], backgroundColor: ['#10b981', '#fbbf24', '#f43f5e'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
+    // Зөвхөн нүүр хуудас болон сурагчийн дэлгэц дээр л нууна
+    if (isPublicOrStudentScreen()) {
+      if (dock) dock.style.display = 'none';
+      buttons.forEach(function(item) {
+        item.btn.style.display = 'none';
       });
       return;
     }
 
-    let labels = [], pctData = [], wpmData = [];
+    const target = findTargetAnchor();
 
-    if (mode === 'students') {
-      const byStudent = {};
-      recs.forEach(r => {
-        const name = extractStudentName(r);
-        const pct = extractPct(r);
-        const wpm = extractWpm(r);
-        if (!byStudent[name]) byStudent[name] = { name, sumPct: 0, sumWpm: 0, cnt: 0, bestPct: 0, bestWpm: 0 };
-        byStudent[name].sumPct += pct;
-        byStudent[name].sumWpm += wpm;
-        byStudent[name].cnt += 1;
-        if (pct >= byStudent[name].bestPct) {
-          byStudent[name].bestPct = pct;
-          byStudent[name].bestWpm = wpm;
-        }
-      });
-      const list = Object.values(byStudent).map(s => ({
-        name: s.name,
-        pct: taskVal === '__ALL__' ? Math.round(s.sumPct / s.cnt) : Math.round(s.bestPct),
-        wpm: taskVal === '__ALL__' ? Math.round(s.sumWpm / s.cnt) : Math.round(s.bestWpm)
-      })).sort((a, b) => b.pct - a.pct || b.wpm - a.wpm);
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'teacherToolsDock';
+      dock.className = 'no-print';
 
-      labels = list.map(x => x.name);
-      pctData = list.map(x => x.pct);
-      wpmData = list.map(x => x.wpm);
-      titleEl.textContent = taskVal === '__ALL__'
-        ? `👥 Бүх дасгалын дунджаар сурагч тус бүрийн дүн (${list.length} сурагч)`
-        : `📖 "${taskVal}" — Сурагч тус бүрийн дүн (${list.length} сурагч)`;
+      const header = document.createElement('div');
+      header.innerHTML = '<div style="font-size:14px; font-weight:800; color:#0f172a;">📊 Багшийн анализ ба тайлан</div><div style="font-size:11px; color:#64748b;">4 алхамт задлан шинжилгээ, нэгдсэн график болон багшийн дүгнэлт</div>';
+      dock.appendChild(header);
+
+      const btnRow = document.createElement('div');
+      btnRow.id = 'teacherToolsBtnRow';
+      btnRow.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px;';
+      dock.appendChild(btnRow);
+    }
+
+    if (target && target.el && target.el.parentNode) {
+      // "Тэргүүлэгч сурагчид" хэсгийн ЯГ ДООР цэвэрхэн карт болж орно
+      dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; margin-top:16px; margin-bottom:16px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; box-shadow:0 4px 14px rgba(15,23,42,0.06); width:100%;';
+      if (target.el.nextSibling !== dock) {
+        target.el.parentNode.insertBefore(dock, target.el.nextSibling);
+      }
     } else {
-      const byTask = {};
-      recs.forEach(r => {
-        const pid = String(r.passageId || '');
-        const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || pid || 'Дасгал').trim();
-        const pct = extractPct(r);
-        const wpm = extractWpm(r);
-        if (!byTask[title]) byTask[title] = { title, sumPct: 0, sumWpm: 0, cnt: 0 };
-        byTask[title].sumPct += pct;
-        byTask[title].sumWpm += wpm;
-        byTask[title].cnt += 1;
-      });
-      const list = Object.values(byTask).map(t => ({
-        title: t.title.length > 26 ? t.title.slice(0, 26) + '…' : t.title,
-        pct: Math.round(t.sumPct / t.cnt),
-        wpm: Math.round(t.sumWpm / t.cnt)
-      }));
-
-      labels = list.map(x => x.title);
-      pctData = list.map(x => x.pct);
-      wpmData = list.map(x => x.wpm);
-      titleEl.textContent = `📚 Даалгавар (Дасгал) тус бүрийн дундаж гүйцэтгэл (${list.length} дасгал)`;
+      // Хэрэв байрлуулах блок олдохгүй байсан ч ХЭЗЭЭ Ч АЛГА БОЛОХГҮЙгээр доод талд ил харагдана
+      dock.style.cssText = 'position:fixed; bottom:16px; left:16px; right:16px; z-index:99990; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; border-radius:18px; background:#ffffff; border:1px solid #cbd5e1; box-shadow:0 10px 25px rgba(15,23,42,0.18);';
+      if (dock.parentNode !== document.body) {
+        document.body.appendChild(dock);
+      }
     }
 
-    const colors = pctData.map(p => p >= 85 ? '#10b981' : (p >= 70 ? '#fbbf24' : '#f43f5e'));
-
-    scChartInstance = new Chart(canvas, {
-      data: {
-        labels: labels,
-        datasets: [
-          { type: 'bar', label: 'Ойлголт (%)', data: pctData, backgroundColor: colors, borderRadius: 6, yAxisID: 'y' },
-          { type: 'line', label: 'Хурд (үг/мин)', data: wpmData, borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.3, yAxisID: 'y1' }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: { ticks: { autoSkip: false, maxRotation: 65, minRotation: 45, font: { size: 10 } } },
-          y: { beginAtZero: true, max: 100, position: 'left', title: { display: true, text: 'Ойлголт (%)' } },
-          y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Хурд (үг/мин)' } }
-        }
+    const btnRow = document.getElementById('teacherToolsBtnRow') || dock;
+    buttons.forEach(function(item) {
+      const b = item.btn;
+      b.style.position = 'static';
+      b.style.bottom = 'auto';
+      b.style.left = 'auto';
+      b.style.right = 'auto';
+      b.style.zIndex = 'auto';
+      b.style.display = 'inline-flex';
+      b.style.alignItems = 'center';
+      b.style.gap = '6px';
+      b.style.padding = '10px 16px';
+      b.style.borderRadius = '12px';
+      b.style.fontSize = '12px';
+      b.style.fontWeight = '800';
+      b.style.color = '#ffffff';
+      b.style.background = item.bg;
+      b.style.border = 'none';
+      b.style.cursor = 'pointer';
+      b.style.boxShadow = '0 4px 10px rgba(15,23,42,0.12)';
+      if (b.parentNode !== btnRow) {
+        btnRow.appendChild(b);
       }
     });
-  };
+  }
 
-  window.syncAndDrawStandaloneChart = async function() {
-    try {
-      const res = await fetch(FB_URL);
-      const data = await res.json();
-      if (data) {
-        if (data.rc_platform_records_v3) {
-          const arr = Array.isArray(data.rc_platform_records_v3) ? data.rc_platform_records_v3 : Object.values(data.rc_platform_records_v3);
-          localStorage.setItem('rc_platform_records_v3', JSON.stringify(arr));
-        }
-        if (data.rc_platform_custom_passages_v3) {
-          const pArr = Array.isArray(data.rc_platform_custom_passages_v3) ? data.rc_platform_custom_passages_v3 : Object.values(data.rc_platform_custom_passages_v3);
-          localStorage.setItem('rc_platform_custom_passages_v3', JSON.stringify(pArr));
-        }
+  setInterval(placeButtonsSafely, 400);
+  document.addEventListener('DOMContentLoaded', placeButtonsSafely);
+})();
+</script>
+    <!-- ===================================================================== -->
+<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН ДҮНГИЙН ДАВХАРДЛЫГ БҮРЭН ЗАСАХ  -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  const DB_URL = 'https://smart-e2729-default-rtdb.firebaseio.com/rc_platform_cloud_v3.json';
+  const KEYS = ['rc_platform_records_v3', 'rc_platform_custom_passages_v3'];
+
+  try { localStorage.removeItem('setItem'); } catch (e) {}
+
+  let isPulling = false;
+  let lastLocalSnapshot = '';
+
+  // Зөвхөн давхардлыг танихад саад болдог id, timestamp талбаруудыг хасаад бусад бүх өгөгдлөөр нь тулгана
+  function getItemKey(k, item) {
+    if (!item || typeof item !== 'object') return JSON.stringify(item);
+
+    const copy = {};
+    Object.keys(item).sort().forEach(function(prop) {
+      const low = prop.toLowerCase();
+      // Санамсаргүй үүсдэг ID болон яг секунд/миллисекундийн цагийг алгасна
+      if (low === 'id' || low === '_id' || low === 'uid' || low === 'timestamp' || low === 'updatedat' || low === 'createdat') {
+        return;
       }
-    } catch (e) {}
-    window.populateScTaskDropdown();
-    window.updateStandaloneChart();
-  };
+      copy[prop] = item[prop];
+    });
 
-  window.openStandaloneChartModal = function() {
-    const modal = document.getElementById('standaloneChartModal');
-    if (modal) {
-      modal.style.display = 'flex';
-      window.syncAndDrawStandaloneChart();
+    // Хэрэв огноо (date) талбар байвал зөвхөн өдрийг нь (YYYY-MM-DD) үлдээнэ
+    if (item.date) {
+      copy.date = String(item.date).slice(0, 10);
     }
-  };
 
-  window.printStandaloneChart = function() {
-    const canvas = document.getElementById('scMainCanvas');
-    if (!canvas) return;
-    const imgData = canvas.toDataURL('image/png', 1.0);
-    const title = document.getElementById('scChartTitle')?.textContent || 'Сурагчдын гүйцэтгэлийн график';
-    const cVal = document.getElementById('scStatCount')?.textContent || '-';
-    const pVal = document.getElementById('scStatPct')?.textContent || '-';
-    const wVal = document.getElementById('scStatWpm')?.textContent || '-';
+    return JSON.stringify(copy);
+  }
 
-    const win = window.open('', '_blank', 'width=1100,height=750');
-    if (!win) { alert('Хөтчийн Pop-up цонхыг зөвшөөрнө үү.'); return; }
-    win.document.write(`
-      <!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
-      <style>
-        @page { size: landscape; margin: 12mm; }
-        body { font-family: system-ui, sans-serif; color: #0f172a; margin: 0; padding: 10px; }
-        h1 { font-size: 18px; margin: 0 0 12px 0; }
-        .cards { display: flex; gap: 14px; margin-bottom: 14px; }
-        .card { flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; text-align: center; background: #f8fafc; }
-        .lbl { font-size: 11px; color: #64748b; }
-        .val { font-size: 18px; font-weight: 800; }
-        .box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; text-align: center; }
-        img { max-width: 100%; max-height: 460px; }
-      </style></head><body>
-      <h1>${title}</h1>
-      <div class="cards">
-        <div class="card"><div class="lbl">Нийт гүйцэтгэл</div><div class="val">${cVal}</div></div>
-        <div class="card"><div class="lbl">Дундаж ойлголт</div><div class="val">${pVal}</div></div>
-        <div class="card"><div class="lbl">Дундаж хурд</div><div class="val">${wVal}</div></div>
-      </div>
-      <div class="box"><img src="${imgData}" onload="setTimeout(function(){ window.print(); window.close(); }, 200);" /></div>
-      </body></html>
-    `);
-    win.document.close();
-  };
+  function deduplicate(k, arr) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const clean = [];
+    arr.forEach(function(item) {
+      const sig = getItemKey(k, item);
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        clean.push(item);
+      }
+    });
+    return clean;
+  }
 
-  function showUnifiedChartButton() {
-    if (!document.body) return;
-    const isStudent = Array.from(document.querySelectorAll('button, a')).some(el =>
-      (el.textContent || '').trim() === 'Багшийн хэсэг' && el.offsetParent !== null
-    );
-    const gate = document.getElementById('authGateView');
-    const isGateOpen = gate && !gate.classList.contains('hidden') && gate.offsetParent !== null;
+  function getLocalState() {
+    const obj = {};
+    KEYS.forEach(function(k) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(k) || '[]');
+        obj[k] = deduplicate(k, raw);
+      } catch (e) {
+        obj[k] = [];
+      }
+    });
+    return obj;
+  }
 
-    let btn = document.getElementById('rcSimpleGreenChartBtn');
-    if (isStudent || isGateOpen) {
-      if (btn) btn.style.display = 'none';
+  // Хуудас ачаалмагц локал дээрх давхардсан сурагчдын дүнг шууд цэвэрлэнэ
+  const initialClean = getLocalState();
+  KEYS.forEach(function(k) {
+    Storage.prototype.setItem.call(localStorage, k, JSON.stringify(initialClean[k]));
+  });
+  lastLocalSnapshot = JSON.stringify(initialClean);
+
+  async function syncWithFirebase() {
+    if (isPulling) return;
+    try {
+      const currentLocal = getLocalState();
+      const currentSnap = JSON.stringify(currentLocal);
+      const localChanged = (currentSnap !== lastLocalSnapshot);
+
+      const res = await fetch(DB_URL + '?t=' + Date.now());
+      const cloudRaw = (await res.json()) || {};
+
+      let needPush = false;
+      let needLocalUpdate = false;
+      const finalData = {};
+
+      KEYS.forEach(function(k) {
+        const locArr = currentLocal[k];
+        const cldArr = deduplicate(k, Array.isArray(cloudRaw[k]) ? cloudRaw[k] : []);
+
+        if (localChanged) {
+          finalData[k] = locArr;
+          if (JSON.stringify(locArr) !== JSON.stringify(cldArr)) {
+            needPush = true;
+          }
+          return;
+        }
+
+        const merged = cldArr.slice();
+        const cldKeys = new Set(cldArr.map(x => getItemKey(k, x)));
+        const locKeys = new Set(locArr.map(x => getItemKey(k, x)));
+
+        locArr.forEach(function(item) {
+          const sig = getItemKey(k, item);
+          if (!cldKeys.has(sig)) {
+            cldKeys.add(sig);
+            merged.push(item);
+            needPush = true;
+          }
+        });
+
+        cldArr.forEach(function(item) {
+          const sig = getItemKey(k, item);
+          if (!locKeys.has(sig)) {
+            needLocalUpdate = true;
+          }
+        });
+
+        if (Array.isArray(cloudRaw[k]) && cloudRaw[k].length !== cldArr.length) {
+          needPush = true;
+        }
+
+        finalData[k] = merged;
+      });
+
+      if (needLocalUpdate || localChanged) {
+        isPulling = true;
+        KEYS.forEach(function(k) {
+          Storage.prototype.setItem.call(localStorage, k, JSON.stringify(finalData[k]));
+        });
+        lastLocalSnapshot = JSON.stringify(finalData);
+        isPulling = false;
+
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof renderRecords === 'function') renderRecords();
+        if (typeof renderTeacherDashboard === 'function') renderTeacherDashboard();
+        if (typeof updateStandaloneChart === 'function') updateStandaloneChart();
+      }
+
+      if (needPush) {
+        await fetch(DB_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(finalData)
+        });
+      }
+    } catch (e) {
+      isPulling = false;
+    }
+  }
+
+  syncWithFirebase();
+  setInterval(syncWithFirebase, 3000);
+})();
+</script>
+    <!-- ===================================================================== -->
+<!-- ДЭЛГЭЦ ДЭЭРХ "8-Р АНГИ" БИЧВЭРИЙГ "9-Р АНГИ" БОЛГОЖ ХАРАГДУУЛАХ      -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  function renameGradeLabel(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && /8[-\s]?р\s*анги/i.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/8([-\s]?р\s*анги)/gi, '9$1');
+      }
+    }
+  }
+
+  // Хуудас ачаалмагц солино
+  renameGradeLabel(document.body);
+
+  // Дэлгэц шинэчлэгдэх эсвэл цонх солигдох бүрд автоматаар солино
+  const observer = new MutationObserver(function() {
+    renameGradeLabel(document.body);
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+    <!-- ===================================================================== -->
+<!-- 1. БҮХ СУРАГЧИЙН НЭРИЙГ ГРАФИК ДЭЭР ХАРУУЛАХ + 2. ХЭВЛЭХ / PDF ТОВЧ    -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  // --- А. Бүх сурагчийн нэрийг алгасахгүй харуулах ---
+  function forceAllStudentLabels(chart) {
+    if (!chart || !chart.options || !chart.options.scales) return;
+    const xScale = chart.options.scales.x;
+    if (xScale && xScale.ticks) {
+      xScale.ticks.autoSkip = false;
+      xScale.ticks.maxRotation = 65;
+      xScale.ticks.minRotation = 45;
+      xScale.ticks.font = Object.assign({}, xScale.ticks.font, { size: 10 });
+    }
+  }
+
+  function patchChart() {
+    if (!window.Chart || !Chart.prototype || Chart.prototype._allLabelsPatched) return;
+    const origUpdate = Chart.prototype.update;
+    Chart.prototype.update = function() {
+      forceAllStudentLabels(this);
+      return origUpdate.apply(this, arguments);
+    };
+    Chart.prototype._allLabelsPatched = true;
+
+    if (Chart.instances) {
+      Object.values(Chart.instances).forEach(function(inst) {
+        forceAllStudentLabels(inst);
+        origUpdate.call(inst);
+      });
+    }
+  }
+
+  patchChart();
+  setInterval(patchChart, 1000);
+
+  // --- Б. График хэвлэх / PDF товч ---
+  if (document.getElementById('rcPrintFloatBtn')) return;
+
+  const floatBtn = document.createElement('button');
+  floatBtn.id = 'rcPrintFloatBtn';
+  floatBtn.type = 'button';
+  floatBtn.innerHTML = '🖨️ График хэвлэх / PDF';
+  floatBtn.style.cssText = [
+    'position: fixed',
+    'bottom: 24px',
+    'right: 24px',
+    'z-index: 2147483647',
+    'padding: 12px 20px',
+    'border-radius: 12px',
+    'border: none',
+    'background: #059669',
+    'color: #ffffff',
+    'font-weight: 700',
+    'font-size: 14px',
+    'box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35)',
+    'cursor: pointer',
+    'display: none',
+    'align-items: center',
+    'gap: 8px'
+  ].join(';');
+
+  function getVisibleChart() {
+    const canvases = Array.from(document.querySelectorAll('canvas'));
+    return canvases.find(c => {
+      const rect = c.getBoundingClientRect();
+      return rect.width > 150 && rect.height > 100;
+    });
+  }
+
+  floatBtn.onclick = function() {
+    const canvas = getVisibleChart();
+    if (!canvas) {
+      window.print();
       return;
     }
 
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'rcSimpleGreenChartBtn';
-      btn.type = 'button';
-      btn.innerHTML = '📈 Нэгдсэн График';
-      btn.onclick = function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.openStandaloneChartModal();
-      };
-      document.body.appendChild(btn);
+    const imgData = canvas.toDataURL('image/png', 1.0);
+    let box = canvas.parentElement;
+    while (box && box !== document.body && !box.textContent.includes('Нийт гүйцэтгэл')) {
+      box = box.parentElement;
     }
 
-    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
-      b.id !== 'rcSimpleGreenChartBtn' &&
-      !b.closest('#standaloneChartModal') &&
-      (b.textContent || '').includes('4 Алхамт анализ')
-    );
-    const conclusionBtn = Array.from(document.querySelectorAll('button')).find(b =>
-      b.id !== 'rcSimpleGreenChartBtn' &&
-      !b.closest('#standaloneChartModal') &&
-      (b.textContent || '').includes('Багшийн дүгнэлт')
-    );
+    const titleEl = box ? Array.from(box.querySelectorAll('h2, h3, div')).find(el => el.textContent.includes('Сурагчдын гүйцэтгэлийн нэгдсэн график') && el.children.length <= 2) : null;
+    const subTitleEl = box ? Array.from(box.querySelectorAll('h3, h4, div')).find(el => (el.textContent.includes('тус бүрийн') || el.textContent.includes('харьцуулалт')) && el.children.length <= 3) : null;
 
-    let topPos = '340px';
-    let leftPos = '24px';
-    if (step4Btn && conclusionBtn) {
-      const r1 = step4Btn.getBoundingClientRect();
-      const r2 = conclusionBtn.getBoundingClientRect();
-      if (r1.height > 0 && r2.top > r1.bottom) {
-        topPos = Math.round((r1.bottom + r2.top - r1.height) / 2) + 'px';
-        leftPos = Math.round(r1.left) + 'px';
-      }
-    } else if (step4Btn) {
-      const r1 = step4Btn.getBoundingClientRect();
-      if (r1.height > 0) {
-        topPos = Math.round(r1.bottom + 14) + 'px';
-        leftPos = Math.round(r1.left) + 'px';
-      }
+    const fullText = box ? box.innerText : '';
+    const totalMatch = fullText.match(/Нийт гүйцэтгэл[\s\n]*([^\n]+)/);
+    const compMatch = fullText.match(/Дундаж ойлголт[\s\n]*([^\n]+)/);
+    const speedMatch = fullText.match(/Дундаж хурд[\s\n]*([^\n]+)/);
+
+    const printWin = window.open('', '_blank', 'width=1100,height=750');
+    if (!printWin) {
+      alert('Хөтчийн Pop-up цонх хаагдсан байна. Хаягийн мөрийн баруун талд гарсан цонх зөвшөөрөх товч дээр дарна уу.');
+      return;
     }
 
-    btn.style.cssText = `
-      position: fixed !important;
-      left: ${leftPos} !important;
-      top: ${topPos} !important;
-      z-index: 99998 !important;
-      background: linear-gradient(135deg, #10b981, #059669) !important;
-      color: #ffffff !important;
-      border: none !important;
-      font-weight: 800 !important;
-      font-size: 14px !important;
-      padding: 12px 22px !important;
-      border-radius: 9999px !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 8px !important;
-      cursor: pointer !important;
-      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35) !important;
-    `;
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Сурагчдын гүйцэтгэлийн график</title>
+        <style>
+          @page { size: landscape; margin: 12mm; }
+          body { font-family: system-ui, -apple-system, sans-serif; color: #1e293b; margin: 0; padding: 10px; }
+          h1 { font-size: 20px; margin: 0 0 6px 0; color: #0f172a; }
+          .sub { font-size: 14px; color: #475569; margin-bottom: 14px; font-weight: 600; }
+          .stats { display: flex; gap: 16px; margin-bottom: 16px; }
+          .card { flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 16px; text-align: center; background: #f8fafc; }
+          .card-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+          .card-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+          .chart-wrap { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; text-align: center; }
+          img { max-width: 100%; max-height: 460px; height: auto; }
+        </style>
+      </head>
+      <body>
+        <h1>${titleEl ? titleEl.textContent.trim() : 'Сурагчдын гүйцэтгэлийн нэгдсэн график'}</h1>
+        <div class="sub">${subTitleEl ? subTitleEl.textContent.trim() : ''}</div>
+        ${(totalMatch || compMatch || speedMatch) ? `
+          <div class="stats">
+            <div class="card"><div class="card-label">Нийт гүйцэтгэл</div><div class="card-val">${totalMatch ? totalMatch[1] : '-'}</div></div>
+            <div class="card"><div class="card-label">Дундаж ойлголт</div><div class="card-val">${compMatch ? compMatch[1] : '-'}</div></div>
+            <div class="card"><div class="card-label">Дундаж хурд</div><div class="card-val">${speedMatch ? speedMatch[1] : '-'}</div></div>
+          </div>
+        ` : ''}
+        <div class="chart-wrap">
+          <img src="${imgData}" onload="setTimeout(function(){ window.print(); window.close(); }, 200);" />
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
+  function mountBtn() {
+    if (!document.body) return;
+    if (!document.getElementById('rcPrintFloatBtn')) {
+      document.body.appendChild(floatBtn);
+    }
+    floatBtn.style.display = getVisibleChart() ? 'inline-flex' : 'none';
   }
 
-  showUnifiedChartButton();
-  setInterval(showUnifiedChartButton, 500);
+  mountBtn();
+  setInterval(mountBtn, 700);
 })();
 </script>
 </body>
