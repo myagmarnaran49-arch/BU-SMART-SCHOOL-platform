@@ -4874,26 +4874,24 @@ function renderFourStepsAnalysis() {
     `);
     win.document.close();
   };
-// "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд ногоон товчийг тааруулж байрлуулах
-  function placeGreenChartButtonInGap() {
+// Эхний ээлжинд "📈 Нэгдсэн График" товчийг баталгаатай гаргах
+  function showUnifiedChartButton() {
     if (!document.body) return;
 
-    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
-      !b.closest('#standaloneChartModal') &&
-      (b.textContent || '').includes('4 Алхамт анализ')
+    // Зөвхөн Багшийн хэсэг нээлттэй үед харуулна (Сурагчийн дэлгэц дээр "Багшийн хэсэг" товч харагддаг)
+    const isStudent = Array.from(document.querySelectorAll('button, a')).some(el =>
+      (el.textContent || '').trim() === 'Багшийн хэсэг' && el.offsetParent !== null
     );
+    const gate = document.getElementById('authGateView');
+    const isGateOpen = gate && !gate.classList.contains('hidden') && gate.offsetParent !== null;
 
-    const existingBtn = document.getElementById('rcSimpleGreenChartBtn');
+    let btn = document.getElementById('rcSimpleGreenChartBtn');
 
-    if (!step4Btn || step4Btn.offsetParent === null) {
-      if (existingBtn) existingBtn.style.display = 'none';
+    if (isStudent || isGateOpen) {
+      if (btn) btn.style.display = 'none';
       return;
     }
 
-    const rect = step4Btn.getBoundingClientRect();
-    if (rect.width === 0) return;
-
-    let btn = existingBtn;
     if (!btn) {
       btn = document.createElement('button');
       btn.id = 'rcSimpleGreenChartBtn';
@@ -4902,16 +4900,32 @@ function renderFourStepsAnalysis() {
       btn.onclick = function(e) {
         e.preventDefault();
         e.stopPropagation();
-        window.openStandaloneChartModal();
+        if (typeof window.openStandaloneChartModal === 'function') {
+          window.openStandaloneChartModal();
+        } else {
+          const modal = document.getElementById('standaloneChartModal');
+          if (modal) modal.style.display = 'flex';
+        }
       };
       document.body.appendChild(btn);
     }
 
+    // "4 Алхамт анализ" товч олдвол яг доор нь, олдохгүй бол зүүн талын дунд хэсэгт тод байрлуулна
+    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.id !== 'rcSimpleGreenChartBtn' &&
+      !b.closest('#standaloneChartModal') &&
+      (b.textContent || '').includes('4 Алхамт анализ') &&
+      b.offsetParent !== null
+    );
+
+    const topPos = step4Btn ? Math.round(step4Btn.getBoundingClientRect().bottom + 12) + 'px' : '260px';
+    const leftPos = step4Btn ? Math.round(step4Btn.getBoundingClientRect().left) + 'px' : '24px';
+
     btn.style.cssText = `
       position: fixed !important;
-      left: ${Math.round(rect.left)}px !important;
-      top: ${Math.round(rect.bottom + 12)}px !important;
-      z-index: 99995 !important;
+      left: ${leftPos} !important;
+      top: ${topPos} !important;
+      z-index: 99998 !important;
       background: linear-gradient(135deg, #10b981, #059669) !important;
       color: #ffffff !important;
       border: none !important;
@@ -4927,8 +4941,8 @@ function renderFourStepsAnalysis() {
     `;
   }
 
-  placeGreenChartButtonInGap();
-  setInterval(placeGreenChartButtonInGap, 500);
+  showUnifiedChartButton();
+  setInterval(showUnifiedChartButton, 500);
 })();
 </script>
 </body>
