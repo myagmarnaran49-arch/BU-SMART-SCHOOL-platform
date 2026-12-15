@@ -3151,6 +3151,15 @@ function doGet(e) {
         <!-- AI Дүгнэлт гарах хэсэг -->
         <div id="monthlyAiReportBox" class="hidden p-5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
 
+        <!-- AI Анализ + Багшийн дүгнэлтэд тулгуурласан Нэгдсэн Зөвлөмж -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" id="btnCombinedAdvice" onclick="generateCombinedRecommendation()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs shadow-md transition">
+                📌 AI Анализ + Багшийн дүгнэлтээс зөвлөмж гаргах
+            </button>
+            <span id="combinedSourceHint" class="text-[11px] font-bold text-slate-500"></span>
+        </div>
+        <div id="combinedAdviceBox" class="hidden p-5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
+
         <div class="flex items-center justify-between pt-2 border-t border-slate-200">
             <span class="text-[11px] text-slate-400">Зөвлөмж: Гарсан дүгнэлтийг хуулж аваад тайлан болон эцэг эхийн групп рүү илгээх боломжтой.</span>
             <button type="button" onclick="copyMonthlyReport()" id="copyReportBtn" class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition">
@@ -3546,6 +3555,7 @@ function doGet(e) {
                     <option value="all">Бүх анги (Нийт)</option>
                     <option value="3">3-р анги (Бага анги)</option>
                     <option value="8">8-р анги (Дунд анги)</option>
+                    <option value="9">9-р анги (Дунд анги)</option>
                     <option value="12">12-р анги (Ахлах / ЭЕШ)</option>
                 </select>
             </div>
@@ -5227,6 +5237,121 @@ function updateStandaloneChart() {
         </div>
     </div>
 </div>
+<!-- ===================================================================== -->
+<!-- AI АНАЛИЗ + БАГШИЙН ДҮГНЭЛТЭД ТУЛГУУРЛАСАН ЗӨВЛӨМЖ ГАРГАХ             -->
+<!-- ===================================================================== -->
+<script>
+function getSavedTeacherNoteText(grade, month) {
+  // 1. Эхлээд нээлттэй байгаа textarea дотор бичсэн зүйл байвал авна
+  const ta = document.getElementById('tnTextarea');
+  const taGrade = document.getElementById('tnGradeSelect')?.value;
+  const taMonth = document.getElementById('tnMonthInput')?.value;
+  if (ta && ta.value.trim() && (!taGrade || taGrade === grade) && (!taMonth || !month || taMonth === month)) {
+    return ta.value.trim();
+  }
 
+  // 2. LocalStorage дотроос тухайн анги/сарын хадгалсан дүгнэлтийг хайна
+  const keysToTry = [
+    `rc_teacher_note_${grade}_${month}`,
+    `teacher_note_${grade}_${month}`,
+    `tn_${grade}_${month}`,
+    `rc_teacher_note_${grade}`,
+    `teacher_note_${grade}`
+  ];
+  for (let i = 0; i < keysToTry.length; i++) {
+    const val = localStorage.getItem(keysToTry[i]);
+    if (val && val.trim()) return val.trim();
+  }
+
+  // 3. Бусад түлхүүрээр хадгалагдсан байвал хайх
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i) || '';
+    if ((k.includes('teacher') || k.includes('note') || k.includes('tn_')) && k.includes(grade)) {
+      const v = localStorage.getItem(k);
+      if (v && v.trim() && !v.startsWith('{')) return v.trim();
+    }
+  }
+  return ta ? ta.value.trim() : '';
+}
+
+async function generateCombinedRecommendation() {
+  const grade = document.getElementById('analysisClassSelect')?.value || 'all';
+  const month = document.getElementById('analysisMonthInput')?.value || '';
+  const aiAnalysisText = (document.getElementById('monthlyAiReportBox')?.textContent || '').trim();
+  const teacherNoteText = getSavedTeacherNoteText(grade, month);
+
+  const hintEl = document.getElementById('combinedSourceHint');
+  const adviceBox = document.getElementById('combinedAdviceBox');
+  const btn = document.getElementById('btnCombinedAdvice');
+
+  if (!aiAnalysisText && !teacherNoteText) {
+    alert('Эхлээд "✨ График & Анализ" товчийг дарж AI дүгнэлт гаргах эсвэл "✍️ Багшийн дүгнэлт" хэсэгт дүгнэлтээ бичнэ үү.');
+    return;
+  }
+
+  const apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+  if (!apiKey) {
+    alert('AI API түлхүүр тохируулагдаагүй байна.');
+    return;
+  }
+
+  // Аль эх сурвалжууд оролцож байгааг багшид харуулна
+  const sources = [];
+  if (aiAnalysisText) sources.push('✅ AI Анализ');
+  if (teacherNoteText) sources.push('✅ Багшийн дүгнэлт');
+  if (hintEl) hintEl.textContent = 'Ашигласан өгөгдөл: ' + sources.join(' + ');
+
+  const gradeLabel = grade === 'all' ? 'Бүх анги' : grade + '-р анги';
+  const combinedPrompt = [
+    `Чи бол Монгол улсын ЕБС-ийн уншлагын чадвар хөгжүүлэх арга зүйч, зөвлөх багш юм.`,
+    `Доорх хоёр эх сурвалжид (1. AI статистик анализ, 2. Ангийн багшийн өөрийн бичсэн дүгнэлт) тулгуурлан "${gradeLabel}" (${month || 'тайлант үе'})-д ЦААШИД АНХААРАХ ТОДОРХОЙ ЗӨВЛӨМЖ боловсруулж өгнө үү.`,
+    ``,
+    `--- 1. AI АНАЛИЗИЙН ДҮГНЭЛТ ---`,
+    aiAnalysisText || '(AI анализ хийгдээгүй)',
+    ``,
+    `--- 2. БАГШИЙН БИЧСЭН ДҮГНЭЛТ ---`,
+    teacherNoteText || '(Багшийн дүгнэлт бичигдээгүй)',
+    ``,
+    `Дараах 3 бүтцээр товч, тодорхой, шууд хэрэгжүүлэх боломжтой байдлаар монгол хэлээр бич:`,
+    `1. 🎯 Сурагчидтай ажиллах зөвлөмж (хоцрогдолтой болон сайн сурагчдад чиглэсэн алхмууд)`,
+    `2. 📚 Хичээлийн арга зүй ба унших эхийн сонголтын зөвлөмж`,
+    `3. 👨‍👩‍👧 Эцэг эхтэй хамтран ажиллах зөвлөмж`
+  ].join('\n');
+
+  btn.disabled = true;
+  adviceBox.classList.remove('hidden');
+  adviceBox.style.display = 'block';
+  adviceBox.textContent = '📌 AI Анализ болон Багшийн дүгнэлтийг нэгтгэн цаашид анхаарах зөвлөмж боловсруулж байна...';
+
+  try {
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+    let finalData = null;
+
+    for (let i = 0; i < models.length; i++) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: combinedPrompt }] }] })
+      });
+      finalData = await res.json();
+      if (finalData.candidates && finalData.candidates.length > 0) break;
+    }
+
+    const resultText = finalData?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (resultText) {
+      adviceBox.textContent = '📌 ЦААШИД АНХААРАХ НЭГДСЭН ЗӨВЛӨМЖ:\n\n' + resultText;
+      // Хуулах товч дарахад AI анализ + Нэгдсэн зөвлөмж хоёуланг нь хамт хуулдаг болгох
+      const copyBtn = document.getElementById('copyReportBtn');
+      if (copyBtn) copyBtn.classList.remove('hidden');
+    } else {
+      adviceBox.textContent = '⚠️ AI хариу: ' + (finalData?.error?.message || 'Түр ачаалалтай байна, дахин оролдоно уу.');
+    }
+  } catch (e) {
+    adviceBox.textContent = '⚠️ Интернэт холболтын алдаа гарлаа.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
 </body>
 </html>
