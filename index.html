@@ -1843,18 +1843,54 @@ function doGet(e) {
             catch (e) { return []; }
         }
         function loadAllPassages() { allPassages = [...builtInPassages, ...getLocalCustomPassages()]; }
+        let editingPassageId = null;
+
         function saveCustomPassageToStorage(p) {
             const custom = getLocalCustomPassages();
-            custom.unshift(p);
+            const idx = custom.findIndex(item => item.id === p.id);
+            if (idx > -1) {
+                custom[idx] = p;
+            } else {
+                custom.unshift(p);
+            }
             localStorage.setItem('rc_platform_custom_passages_v3', JSON.stringify(custom));
             loadAllPassages();
         }
+
+        function editCustomPassage(id) {
+            const p = getLocalCustomPassages().find(item => item.id === id);
+            if (!p) return;
+
+            editingPassageId = id;
+            openPassageManagerModal(true);
+
+            document.getElementById('pmLevel').value = p.level;
+            document.getElementById('pmCategory').value = p.category;
+            document.getElementById('manTitle').value = p.title || '';
+            document.getElementById('manBody').value = (p.paragraphs || []).join('\n\n');
+
+            const vocabLines = Object.entries(p.dictionary || {}).map(([w, info]) => `${w}: ${info.meaning || ''}`);
+            document.getElementById('manVocab').value = vocabLines.join('\n');
+
+            const q1 = (p.stage2Questions && p.stage2Questions[0]) || {};
+            document.getElementById('manQ1').value = q1.question || '';
+            const opts = q1.options || [];
+            document.getElementById('manQ1Opt0').value = opts[0] || '';
+            document.getElementById('manQ1Opt1').value = opts[1] || '';
+            document.getElementById('manQ1Opt2').value = opts[2] || '';
+            document.getElementById('manQ1Opt3').value = opts[3] || '';
+
+            document.getElementById('manCreateQ').value = (p.stage3 && p.stage3.createPrompt) || '';
+            document.getElementById('manReflectQ').value = (p.stage4 && p.stage4.prompt) || '';
+        }
+
         function deleteCustomPassage(id) {
+            if (!confirm('Та энэ эхийг бүрмөсөн устгахдаа итгэлтэй байна уу?')) return;
             const custom = getLocalCustomPassages().filter(p => p.id !== id);
             localStorage.setItem('rc_platform_custom_passages_v3', JSON.stringify(custom));
             loadAllPassages();
             renderTeacherDashboard();
-            showToast('Эх устгагдлаа.');
+            showToast('Эх амжилттай устгагдлаа.');
         }
         function ensureInitialRecords() {
             if (!localStorage.getItem('rc_platform_records_v3')) {
@@ -2517,7 +2553,7 @@ function doGet(e) {
                 document.getElementById('kpiAvgWpm').innerHTML = `${avgWpm} <span class="text-sm font-bold text-slate-500">үг/мин</span>`;
             }
 
-            const customListEl = document.getElementById('teacherCustomPassagesList');
+   const customListEl = document.getElementById('teacherCustomPassagesList');
             const customPassages = getLocalCustomPassages();
             customListEl.innerHTML = '';
             if (customPassages.length === 0) {
@@ -2525,19 +2561,30 @@ function doGet(e) {
             } else {
                 customPassages.forEach(p => {
                     const div = document.createElement('div');
-                    div.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-2';
+                    div.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-2 hover:border-indigo-200 transition';
                     div.innerHTML = `
                         <div class="min-w-0">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${escapeHTML(p.level)}</span>
-                            <div class="text-xs font-extrabold text-slate-900 truncate mt-1">${escapeHTML(p.title)}</div>
-                            <div class="text-[11px] text-slate-500">${countWords(p.paragraphs.join(' '))} үг • ${escapeHTML(p.category)}</div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-100 text-indigo-800">${escapeHTML(p.level)}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">${escapeHTML(p.category)}</span>
+                            </div>
+                            <h4 class="text-sm font-extrabold text-slate-900 truncate">${escapeHTML(p.title)}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">${countWords((p.paragraphs || []).join(' '))} үг</p>
                         </div>
-                        <button onclick="deleteCustomPassage('${p.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg" title="Устгах">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editCustomPassage('${p.id}')" title="Эхийг засварлах"
+                                class="p-1.5 rounded-lg bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteCustomPassage('${p.id}')" title="Эхийг устгах"
+                                class="p-1.5 rounded-lg bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     `;
                     customListEl.appendChild(div);
                 });
+                lucide.createIcons();
             }
 
             renderLeaderboard();
@@ -2609,9 +2656,16 @@ function doGet(e) {
         // 9. MODALS: PASSAGE MANAGER, GOOGLE SHEET & SECURITY SETTINGS
         // =========================================================================
         let activePmTab = 'manual';
-        function openPassageManagerModal() {
+        function openPassageManagerModal(isEdit = false) {
             document.getElementById('pmErrorBox').classList.add('hidden');
             document.getElementById('uploadedFileBadge').classList.add('hidden');
+            if (!isEdit) {
+                editingPassageId = null;
+                ['manTitle', 'manBody', 'manVocab', 'manQ1', 'manQ1Opt0', 'manQ1Opt1', 'manQ1Opt2', 'manQ1Opt3', 'manCreateQ', 'manReflectQ'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            }
             switchPassageModalTab('manual');
             document.getElementById('passageManagerModal').classList.remove('hidden');
             lucide.createIcons();
@@ -2713,8 +2767,8 @@ function doGet(e) {
                 document.getElementById('manQ1Opt3').value.trim() || 'Буруу хариулт 3'
             ];
 
-            const newPassage = {
-                id: 'custom_' + Date.now(),
+           const newPassage = {
+                id: editingPassageId || ('custom_' + Date.now()),
                 level,
                 benchmarkWpm: level.includes('Бага') ? '40–70 үг/мин' : level.includes('Дунд') ? '130–160 үг/мин' : '180–230 үг/мин',
                 category,
@@ -2738,6 +2792,7 @@ function doGet(e) {
                     modelAnswer: `Би "${title}" хичээлээс шинэ үгс цээжилж, богино өгүүлбэр зохиож сурлаа.`
                 }
             };
+            editingPassageId = null;
 
             saveCustomPassageToStorage(newPassage);
             const synced = await pushPassageToGoogleSheet(newPassage);
