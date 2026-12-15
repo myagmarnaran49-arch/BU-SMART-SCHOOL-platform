@@ -5002,5 +5002,82 @@ function updateStandaloneChart() {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- СУРАГЧДЫН ГҮЙЦЭТГЭЛИЙН ГРАФИКИЙГ ХЭВЛЭХ / PDF БОЛГОХ ТОВЧ             -->
+<!-- ===================================================================== -->
+<style>
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  body * { visibility: hidden !important; }
+  #printChartTarget, #printChartTarget * { visibility: visible !important; }
+  #printChartTarget {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .no-print-btn { display: none !important; }
+}
+</style>
+
+<script>
+(function() {
+  function injectPrintButton() {
+    // "× Хаах" товчийг хайж олно
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const closeBtn = buttons.find(b => b.textContent && b.textContent.includes('Хаах') && !b.dataset.hasPrint);
+
+    if (!closeBtn) return;
+
+    // Графикийн үндсэн хайрцгийг олно
+    let container = closeBtn.parentElement;
+    while (container && container !== document.body) {
+      if (container.querySelector('canvas')) break;
+      container = container.parentElement;
+    }
+    if (!container || container === document.body) return;
+
+    closeBtn.dataset.hasPrint = 'true';
+    closeBtn.classList.add('no-print-btn');
+
+    // "Хэвлэх / PDF" товч үүсгэх
+    const printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.className = 'no-print-btn';
+    printBtn.innerHTML = '🖨️ Хэвлэх / PDF';
+    printBtn.style.cssText = [
+      'margin-right: 8px',
+      'padding: 6px 14px',
+      'border-radius: 8px',
+      'border: 1px solid #10b981',
+      'background: #ecfdf5',
+      'color: #047857',
+      'font-weight: 600',
+      'font-size: 13px',
+      'cursor: pointer',
+      'display: inline-flex',
+      'align-items: center',
+      'gap: 6px'
+    ].join(';');
+
+    printBtn.onclick = function() {
+      container.id = 'printChartTarget';
+      window.print();
+    };
+
+    closeBtn.parentNode.insertBefore(printBtn, closeBtn);
+  }
+
+  // Хуудас ачаалах болон графикийн цонх нээгдэх бүрд товчийг автоматаар нэмнэ
+  injectPrintButton();
+  const obs = new MutationObserver(injectPrintButton);
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
