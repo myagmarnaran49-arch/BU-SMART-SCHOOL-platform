@@ -5150,5 +5150,202 @@ function updateStandaloneChart() {
   setInterval(mountBtn, 700);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- СУРАГЧ БҮРЭЭР СОНГОСОН ҮЕД "БҮХ ДАСГАЛЫГ ХАРЬЦУУЛАХ" ЦОНХ ГАРГАХ       -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  const ALL_PASSAGES_VAL = '__ALL_PASSAGES_COMPARE__';
+
+  function getRecords() {
+    try {
+      const raw = localStorage.getItem('rc_platform_records_v3');
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function findControls() {
+    const selects = Array.from(document.querySelectorAll('select'));
+    let gradeSel = null, modeSel = null, passageSel = null;
+    selects.forEach(s => {
+      const txt = s.innerText || '';
+      const parentTxt = s.parentElement ? s.parentElement.innerText : '';
+      if (parentTxt.includes('1. Анги') || txt.includes('Бүх анги') || txt.includes('9-р анги')) {
+        gradeSel = s;
+      } else if (parentTxt.includes('2. Харьцуулах') || txt.includes('Даалгавар (Дасгал)')) {
+        modeSel = s;
+      } else if (parentTxt.includes('3. Дасгал') || txt.includes('Бүх дасгалыг харьцуулах')) {
+        passageSel = s;
+      }
+    });
+    return { gradeSel, modeSel, passageSel };
+  }
+
+  function isStudentMode(modeSel) {
+    if (!modeSel) return false;
+    const val = (modeSel.value || '').toLowerCase();
+    const txt = (modeSel.options[modeSel.selectedIndex]?.text || '').toLowerCase();
+    return txt.includes('сурагч бүрээр') || val.includes('student');
+  }
+
+  function filterByGrade(records, gradeSel) {
+    if (!gradeSel) return records;
+    const val = (gradeSel.value || '').toLowerCase();
+    const text = (gradeSel.options[gradeSel.selectedIndex]?.text || '').toLowerCase();
+    if (val === 'all' || text.includes('бүх анги')) return records;
+    if (val.includes('3') || text.includes('3-р')) {
+      return records.filter(r => String(r.grade || r.className || r.studentClass || '').toLowerCase().includes('3'));
+    }
+    return records.filter(r => !String(r.grade || r.className || r.studentClass || '').toLowerCase().includes('3'));
+  }
+
+  function ensurePassageDropdownVisible(modeSel, passageSel) {
+    if (!modeSel || !passageSel) return;
+    if (isStudentMode(modeSel)) {
+      // 3. Дасгал сонгох хайрцгийг нуугдсан байвал ил гаргана
+      let box = passageSel.parentElement;
+      if (box && getComputedStyle(box).display === 'none') {
+        box.style.display = '';
+      }
+      passageSel.style.display = '';
+
+      // Дотор нь "Бүх дасгалыг харьцуулах" сонголт байхгүй бол хамгийн эхэнд нэмнэ
+      const hasAllOpt = Array.from(passageSel.options).some(o => o.value === ALL_PASSAGES_VAL || o.textContent.includes('Бүх дасгалыг харьцуулах'));
+      if (!hasAllOpt) {
+        const opt = document.createElement('option');
+        opt.value = ALL_PASSAGES_VAL;
+        opt.textContent = '📚 Бүх дасгалыг харьцуулах';
+        passageSel.insertBefore(opt, passageSel.firstChild);
+        passageSel.value = ALL_PASSAGES_VAL;
+      }
+    }
+  }
+
+  function renderAllPassagesByStudent(gradeSel, passageSel) {
+    if (!passageSel) return;
+    const curOpt = passageSel.options[passageSel.selectedIndex];
+    const isAllSelected = passageSel.value === ALL_PASSAGES_VAL || (curOpt && curOpt.textContent.includes('Бүх дасгалыг харьцуулах'));
+    if (!isAllSelected) return;
+
+    const recs = filterByGrade(getRecords(), gradeSel);
+    // Сурагч тус бүрээр бүх дасгалын нийт дундаж ойлголт ба хурдыг нэгтгэнэ
+    const byStudent = {};
+    recs.forEach(r => {
+      const name = (r.studentName || r.name || '').trim();
+      if (!name) return;
+      const score = Number(r.score ?? r.comprehension ?? r.accuracy ?? 0);
+      const wpm = Number(r.wpm ?? r.speed ?? 0);
+      if (!byStudent[name]) {
+        byStudent[name] = { name, totalScore: 0, totalWpm: 0, count: 0 };
+      }
+      byStudent[name].totalScore += score;
+      byStudent[name].totalWpm += wpm;
+      byStudent[name].count += 1;
+    });
+
+    const students = Object.values(byStudent)
+      .map(s => ({
+        name: s.name,
+        avgScore: Math.round(s.totalScore / s.count),
+        avgWpm: Math.round(s.totalWpm / s.count),
+        count: s.count
+      }))
+      .sort((a, b) => b.avgScore - a.avgScore || b.avgWpm - a.avgWpm);
+
+    const labels = students.map(s => s.name + ' (' + s.count + ')');
+    const scores = students.map(s => s.avgScore);
+    const wpms = students.map(s => s.avgWpm);
+    const barColors = scores.map(sc => sc >= 85 ? '#10b981' : (sc >= 70 ? '#f59e0b' : '#ef4444'));
+
+    // Дээд талын 3 статистик картыг шинэчилнэ
+    const totalRuns = recs.length;
+    const overallScore = totalRuns ? Math.round(recs.reduce((a, b) => a + Number(b.score ?? b.comprehension ?? 0), 0) / totalRuns) : 0;
+    const overallWpm = totalRuns ? Math.round(recs.reduce((a, b) => a + Number(b.wpm ?? b.speed ?? 0), 0) / totalRuns) : 0;
+
+    document.querySelectorAll('div').forEach(el => {
+      if (el.children.length === 2) {
+        const lbl = el.children[0].textContent.trim();
+        if (lbl === 'Нийт гүйцэтгэл') el.children[1].textContent = totalRuns + ' удаа';
+        if (lbl === 'Дундаж ойлголт') el.children[1].textContent = overallScore + '%';
+        if (lbl === 'Дундаж хурд') el.children[1].textContent = overallWpm + ' үг/мин';
+      }
+    });
+
+    // Графикийн дэд гарчгийг шинэчилнэ
+    const gradeLabel = gradeSel ? gradeSel.options[gradeSel.selectedIndex].text.trim() : '';
+    document.querySelectorAll('h3, h4, div').forEach(el => {
+      if (el.children.length <= 2 && (el.textContent.includes('тус бүрийн') || el.textContent.includes('харьцуулалт'))) {
+        el.textContent = '📊 ' + gradeLabel + ': Бүх дасгалын дунджаар сурагч тус бүрийн харьцуулалт';
+      }
+    });
+
+    // Chart.js графикийг шинэчилнэ
+    if (window.Chart && Chart.instances) {
+      const inst = Object.values(Chart.instances)[0];
+      if (inst) {
+        inst.data.labels = labels;
+        if (inst.data.datasets[0]) {
+          inst.data.datasets[0].data = scores;
+          inst.data.datasets[0].backgroundColor = barColors;
+        }
+        if (inst.data.datasets[1]) {
+          inst.data.datasets[1].data = wpms;
+        }
+        inst.update();
+      }
+    }
+  }
+
+  function syncUI() {
+    const { gradeSel, modeSel, passageSel } = findControls();
+    if (!modeSel || !passageSel) return;
+
+    ensurePassageDropdownVisible(modeSel, passageSel);
+
+    if (!modeSel.dataset.allPassagesHooked) {
+      modeSel.dataset.allPassagesHooked = 'true';
+
+      modeSel.addEventListener('change', function() {
+        setTimeout(() => {
+          ensurePassageDropdownVisible(modeSel, passageSel);
+          if (isStudentMode(modeSel)) renderAllPassagesByStudent(gradeSel, passageSel);
+        }, 120);
+      });
+
+      passageSel.addEventListener('change', function() {
+        if (isStudentMode(modeSel)) {
+          setTimeout(() => renderAllPassagesByStudent(gradeSel, passageSel), 120);
+        }
+      });
+
+      if (gradeSel) {
+        gradeSel.addEventListener('change', function() {
+          if (isStudentMode(modeSel)) {
+            setTimeout(() => {
+              ensurePassageDropdownVisible(modeSel, passageSel);
+              renderAllPassagesByStudent(gradeSel, passageSel);
+            }, 150);
+          }
+        });
+      }
+
+      const redrawBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Шинэчилж зурах'));
+      if (redrawBtn) {
+        redrawBtn.addEventListener('click', function() {
+          if (isStudentMode(modeSel)) {
+            setTimeout(() => renderAllPassagesByStudent(gradeSel, passageSel), 150);
+          }
+        });
+      }
+    }
+  }
+
+  syncUI();
+  setInterval(syncUI, 800);
+})();
+</script>
 </body>
 </html>
