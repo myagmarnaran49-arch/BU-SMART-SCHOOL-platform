@@ -4826,7 +4826,7 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- FIREBASE REALTIME DATABASE: ДҮН БА ЭХИЙН ДАВХАРДЛЫГ БҮРЭН ЦЭВЭРЛЭХ   -->
+<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН ДҮНГИЙН ДАВХАРДЛЫГ БҮРЭН ЗАСАХ  -->
 <!-- ===================================================================== -->
 <script>
 (function() {
@@ -4838,31 +4838,26 @@ function updateStandaloneChart() {
   let isPulling = false;
   let lastLocalSnapshot = '';
 
-  // Давхардлыг яг таних түлхүүр (id-г үл харгалзан жинхэнэ утгаар нь тулгана)
+  // Зөвхөн давхардлыг танихад саад болдог id, timestamp талбаруудыг хасаад бусад бүх өгөгдлөөр нь тулгана
   function getItemKey(k, item) {
     if (!item || typeof item !== 'object') return JSON.stringify(item);
 
-    if (k === 'rc_platform_custom_passages_v3') {
-      return [
-        (item.title || '').trim(),
-        (item.grade || '').trim(),
-        (item.lang || '').trim(),
-        (item.text || '').trim().slice(0, 50)
-      ].join('|');
+    const copy = {};
+    Object.keys(item).sort().forEach(function(prop) {
+      const low = prop.toLowerCase();
+      // Санамсаргүй үүсдэг ID болон яг секунд/миллисекундийн цагийг алгасна
+      if (low === 'id' || low === '_id' || low === 'uid' || low === 'timestamp' || low === 'updatedat' || low === 'createdat') {
+        return;
+      }
+      copy[prop] = item[prop];
+    });
+
+    // Хэрэв огноо (date) талбар байвал зөвхөн өдрийг нь (YYYY-MM-DD) үлдээнэ
+    if (item.date) {
+      copy.date = String(item.date).slice(0, 10);
     }
 
-    if (k === 'rc_platform_records_v3') {
-      // ID-г алгасаж: Сурагчийн нэр + Бүлэг + Эхийн нэр + Хурд + Оноо + Огноо
-      const student = (item.studentName || item.name || item.student || '').trim();
-      const cls = (item.className || item.class || item.group || item.section || '').trim();
-      const passage = (item.passageTitle || item.title || item.passage || '').trim();
-      const wpm = String(item.wpm || item.speed || '');
-      const score = String(item.score || item.correct || '');
-      const dt = String(item.date || item.createdAt || item.timestamp || '').slice(0, 10);
-      return [student, cls, passage, wpm, score, dt].join('|');
-    }
-
-    return JSON.stringify(item);
+    return JSON.stringify(copy);
   }
 
   function deduplicate(k, arr) {
@@ -4892,7 +4887,7 @@ function updateStandaloneChart() {
     return obj;
   }
 
-  // Хуудас ачаалмагц локал дээрх давхардсан дүн, эхүүдийг шууд цэвэрлэнэ
+  // Хуудас ачаалмагц локал дээрх давхардсан сурагчдын дүнг шууд цэвэрлэнэ
   const initialClean = getLocalState();
   KEYS.forEach(function(k) {
     Storage.prototype.setItem.call(localStorage, k, JSON.stringify(initialClean[k]));
