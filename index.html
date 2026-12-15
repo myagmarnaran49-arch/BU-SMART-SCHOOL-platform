@@ -4923,5 +4923,30 @@ function updateStandaloneChart() {
   setInterval(syncWithFirebase, 3000);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- ДЭЛГЭЦ ДЭЭРХ "8-Р АНГИ" БИЧВЭРИЙГ "9-Р АНГИ" БОЛГОЖ ХАРАГДУУЛАХ      -->
+<!-- ===================================================================== -->
+<script>
+(function() {
+  function renameGradeLabel(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && /8[-\s]?р\s*анги/i.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/8([-\s]?р\s*анги)/gi, '9$1');
+      }
+    }
+  }
+
+  // Хуудас ачаалмагц солино
+  renameGradeLabel(document.body);
+
+  // Дэлгэц шинэчлэгдэх эсвэл цонх солигдох бүрд автоматаар солино
+  const observer = new MutationObserver(function() {
+    renameGradeLabel(document.body);
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
 </body>
 </html>
