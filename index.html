@@ -4483,8 +4483,8 @@ function renderFourStepsAnalysis() {
   setInterval(hookStandaloneStudentTasks, 500);
 })();
 </script>
-  <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (ДАВХАРДАЛГҮЙ ГАНЦ ХУВЬ КОД)           -->
+ <!-- ===================================================================== -->
+<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (8, 9-Р АНГИ ТУСДАА + БҮРЭН ЗАСВАР)    -->
 <!-- ===================================================================== -->
 <div id="standaloneChartModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -4510,6 +4510,7 @@ function renderFourStepsAnalysis() {
         <select id="scGradeSelect" onchange="populateScTaskDropdown(); updateStandaloneChart();" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
           <option value="all">Бүх анги (Нийт)</option>
           <option value="3">3-р анги</option>
+          <option value="8">8-р анги</option>
           <option value="9">9-р анги</option>
           <option value="12">12-р анги</option>
         </select>
@@ -4676,15 +4677,32 @@ function renderFourStepsAnalysis() {
     return 0;
   }
 
-  function matchGradeValue(gRaw, gradeVal) {
+  // 8-р анги болон 9-р ангийг ялгаж тааруулна (харин "Дунд анги" гэж ерөнхий бичсэн бол 8, 9 аль алинд нь харуулна)
+  function matchGradeValue(gRaw, gradeVal, titleHint) {
     if (!gradeVal || gradeVal === 'all') return true;
     const gStr = String(gRaw || '').trim().toLowerCase();
-    if (!gStr) return true;
-    const numMatch = gStr.match(/\d+/);
-    const num = numMatch ? numMatch[0] : '';
-    if (gradeVal === '3') return num === '3' || num === '1' || num === '2' || num === '4' || num === '5' || gStr.includes('бага');
-    if (gradeVal === '9') return num === '6' || num === '7' || num === '8' || num === '9' || gStr.includes('дунд');
-    if (gradeVal === '12') return num === '10' || num === '11' || num === '12' || gStr.includes('ахлах');
+    const tStr = String(titleHint || '').trim().toLowerCase();
+    const combined = gStr + ' ' + tStr;
+
+    const numMatch = combined.match(/(\d+)\s*-?\s*р\s*анги/) || gStr.match(/\d+/);
+    const num = numMatch ? numMatch[1] || numMatch[0] : '';
+
+    if (gradeVal === '3') {
+      if (num) return num === '3';
+      return !gStr || gStr.includes('бага');
+    }
+    if (gradeVal === '8') {
+      if (num) return num === '8';
+      return !gStr || gStr.includes('дунд');
+    }
+    if (gradeVal === '9') {
+      if (num) return num === '9';
+      return !gStr || gStr.includes('дунд');
+    }
+    if (gradeVal === '12') {
+      if (num) return num === '12';
+      return !gStr || gStr.includes('ахлах');
+    }
     return num === String(gradeVal);
   }
 
@@ -4703,7 +4721,7 @@ function renderFourStepsAnalysis() {
       const pid = String(r.passageId || '');
       const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || '').trim();
       const rawGrade = r.grade ?? r.classGrade ?? r.level ?? r.studentClass ?? titleToGrade[title] ?? '';
-      return matchGradeValue(rawGrade, gradeVal);
+      return matchGradeValue(rawGrade, gradeVal, title);
     });
 
     if (!ignoreTask && taskVal !== '__ALL__') {
@@ -4722,7 +4740,7 @@ function renderFourStepsAnalysis() {
     const gradeVal = document.getElementById('scGradeSelect')?.value || 'all';
     if (!taskSel) return;
     const prev = taskSel.value;
-    const allP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal));
+    const allP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title));
     taskSel.innerHTML = '<option value="__ALL__">Бүх дасгалыг харьцуулах</option>';
     allP.forEach(p => {
       const opt = document.createElement('option');
