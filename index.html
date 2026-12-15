@@ -5003,36 +5003,12 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- ГРАФИК ХЭВЛЭХ / PDF БОЛГОХ САЙЖРУУЛСАН ТОВЧ (100% АЖИЛЛАНА)             -->
+<!-- ГРАФИК ХЭВЛЭХ / PDF БОЛГОХ (1 ХУУДСАНД ЦЭВЭРХЭН ХЭВЛЭНЭ)              -->
 <!-- ===================================================================== -->
-<style>
-@media print {
-  @page { size: landscape; margin: 8mm; }
-  body * { visibility: hidden !important; }
-  #printChartTarget, #printChartTarget * { visibility: visible !important; }
-  #printChartTarget {
-    position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
-    border: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    z-index: 999999 !important;
-  }
-  .no-print-btn { display: none !important; }
-}
-</style>
-
 <script>
 (function() {
-  // Хөвөгч хэвлэх товч үүсгэх (график нээлттэй үед автоматаар гарч ирнэ)
   const floatBtn = document.createElement('button');
   floatBtn.type = 'button';
-  floatBtn.className = 'no-print-btn';
   floatBtn.innerHTML = '🖨️ График хэвлэх / PDF';
   floatBtn.style.cssText = [
     'position: fixed',
@@ -5053,44 +5029,81 @@ function updateStandaloneChart() {
     'gap: 8px'
   ].join(';');
 
-  function findChartContainer() {
-    // "Сурагчдын гүйцэтгэлийн нэгдсэн график" гарчиг эсвэл visible canvas хайх
-    const allEls = Array.from(document.querySelectorAll('div, section'));
-    for (let el of allEls) {
-      if (el.textContent && el.textContent.includes('Сурагчдын гүйцэтгэлийн нэгдсэн график') && el.querySelector('canvas')) {
-        // Хамгийн ойрхон гадна хүрээг нь буцаана
-        if (el.offsetParent !== null && el.offsetHeight > 200) {
-          return el;
-        }
-      }
-    }
-    const visibleCanvas = Array.from(document.querySelectorAll('canvas')).find(c => c.offsetParent !== null);
-    if (visibleCanvas) {
-      return visibleCanvas.closest('div[class]') || visibleCanvas.parentElement;
-    }
-    return null;
+  function getVisibleChart() {
+    const canvases = Array.from(document.querySelectorAll('canvas'));
+    return canvases.find(c => c.offsetParent !== null && c.width > 100 && c.height > 100);
   }
 
   floatBtn.onclick = function() {
-    const target = findChartContainer();
-    if (!target) {
-      window.print();
+    const canvas = getVisibleChart();
+    if (!canvas) {
+      alert('Хэвлэх график дэлгэц дээр харагдахгүй байна.');
       return;
     }
-    // Өмнөх тэмдэглэгээг цэвэрлээд зөвхөн графикийн хайрцгийг хэвлэнэ
-    const old = document.getElementById('printChartTarget');
-    if (old) old.removeAttribute('id');
-    target.id = 'printChartTarget';
-    window.print();
+
+    // Графикийн зургийг өндөр чанартайгаар авна
+    const imgData = canvas.toDataURL('image/png', 1.0);
+
+    // Графикийн дээд талын дүнгийн мэдээллүүдийг (Нийт гүйцэтгэл, Дундаж ойлголт, Дундаж хурд) олно
+    let box = canvas.parentElement;
+    while (box && box !== document.body && !box.textContent.includes('Нийт гүйцэтгэл')) {
+      box = box.parentElement;
+    }
+
+    const titleEl = box ? Array.from(box.querySelectorAll('h2, h3, div')).find(el => el.textContent.includes('Сурагчдын гүйцэтгэлийн нэгдсэн график') && el.children.length <= 2) : null;
+    const subTitleEl = box ? Array.from(box.querySelectorAll('h3, h4, div')).find(el => (el.textContent.includes('тус бүрийн') || el.textContent.includes('харьцуулалт')) && el.children.length <= 3) : null;
+
+    const fullText = box ? box.innerText : '';
+    const totalMatch = fullText.match(/Нийт гүйцэтгэл[\s\n]*([^\n]+)/);
+    const compMatch = fullText.match(/Дундаж ойлголт[\s\n]*([^\n]+)/);
+    const speedMatch = fullText.match(/Дундаж хурд[\s\n]*([^\n]+)/);
+
+    // Шинэ цэвэрхэн хэвлэх цонх нээнэ (1 хуудсанд яг багтана)
+    const printWin = window.open('', '_blank', 'width=1100,height=750');
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Сурагчдын гүйцэтгэлийн график</title>
+        <style>
+          @page { size: landscape; margin: 12mm; }
+          body { font-family: system-ui, -apple-system, sans-serif; color: #1e293b; margin: 0; padding: 10px; }
+          h1 { font-size: 20px; margin: 0 0 6px 0; color: #0f172a; }
+          .sub { font-size: 14px; color: #475569; margin-bottom: 14px; font-weight: 600; }
+          .stats { display: flex; gap: 16px; margin-bottom: 16px; }
+          .card { flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 16px; text-align: center; background: #f8fafc; }
+          .card-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+          .card-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+          .chart-wrap { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; text-align: center; }
+          img { max-width: 100%; max-height: 460px; height: auto; }
+        </style>
+      </head>
+      <body>
+        <h1>${titleEl ? titleEl.textContent.trim() : 'Сурагчдын гүйцэтгэлийн нэгдсэн график'}</h1>
+        <div class="sub">${subTitleEl ? subTitleEl.textContent.trim() : ''}</div>
+        ${(totalMatch || compMatch || speedMatch) ? `
+          <div class="stats">
+            <div class="card"><div class="card-label">Нийт гүйцэтгэл</div><div class="card-val">${totalMatch ? totalMatch[1] : '-'}</div></div>
+            <div class="card"><div class="card-label">Дундаж ойлголт</div><div class="card-val">${compMatch ? compMatch[1] : '-'}</div></div>
+            <div class="card"><div class="card-label">Дундаж хурд</div><div class="card-val">${speedMatch ? speedMatch[1] : '-'}</div></div>
+          </div>
+        ` : ''}
+        <div class="chart-wrap">
+          <img src="${imgData}" onload="setTimeout(function(){ window.print(); window.close(); }, 200);" />
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
   };
 
   document.body.appendChild(floatBtn);
 
-  // График дэлгэц дээр харагдаж байгаа эсэхийг 1 секунд тутам шалгаж товчийг харуулна
+  // Зөвхөн график дэлгэц дээр ил харагдаж байх үед л товчийг харуулна
   setInterval(function() {
-    const target = findChartContainer();
-    floatBtn.style.display = target ? 'inline-flex' : 'none';
-  }, 1000);
+    floatBtn.style.display = getVisibleChart() ? 'inline-flex' : 'none';
+  }, 800);
 })();
 </script>
 </body>
