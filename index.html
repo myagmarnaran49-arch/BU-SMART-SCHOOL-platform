@@ -5540,34 +5540,41 @@ function updateStandaloneChart() {
     win.document.close();
   };
 
-  // Багшийн хэсэг дээр "Нэгдсэн график / дүгнэлт" товч алга болсон бол автоматаар сэргээнэ
-  function ensureOpenChartButton() {
+  // Дээд талын бусад тайлангийн товчнуудтай хамт нэг мөрөнд байрлуулах
+  function placeChartButtonInTopToolbar() {
     if (!document.body) return;
-    // Хэрэв үндсэн апп дээр товч байгаа бол түүнийг холбоно
-    Array.from(document.querySelectorAll('button')).forEach(btn => {
-      const t = (btn.textContent || '').toLowerCase();
-      if ((t.includes('нэгдсэн') || t.includes('график')) && !btn.closest('#standaloneChartModal') && btn.id !== 'rcOpenChartFallbackBtn') {
-        if (!btn.onclick) btn.onclick = window.openStandaloneChartModal;
-      }
+
+    // Хуучин баруун доод буланд хөвж байсан товчийг устгана
+    const oldFloating = document.getElementById('rcOpenChartFallbackBtn');
+    if (oldFloating) oldFloating.remove();
+
+    // Дээд талын тайлангийн товчнуудын мөрийг олно ("Excel", "Тайлан", "Шинэчлэх" гэх мэт товчтой хэсэг)
+    const allBtns = Array.from(document.querySelectorAll('button')).filter(b => !b.closest('#standaloneChartModal'));
+    const reportSiblingBtn = allBtns.find(b => {
+      const t = (b.textContent || '').toLowerCase();
+      return t.includes('excel') || t.includes('тайлан') || t.includes('татах') || t.includes('судалгаа');
     });
 
-    // Багшийн хуудас нээлттэй үед баруун доод буланд нээх товчийг бэлэн байлгана
-    let openBtn = document.getElementById('rcOpenChartFallbackBtn');
-    if (!openBtn) {
-      openBtn = document.createElement('button');
-      openBtn.id = 'rcOpenChartFallbackBtn';
-      openBtn.type = 'button';
-      openBtn.innerHTML = '📈 Нэгдсэн график / дүгнэлт';
-      openBtn.onclick = window.openStandaloneChartModal;
-      openBtn.style.cssText = 'position:fixed; bottom:24px; right:24px; z-index:99990; padding:12px 18px; border-radius:14px; border:none; background:#059669; color:#fff; font-weight:800; font-size:13px; box-shadow:0 8px 24px rgba(5,150,105,0.35); cursor:pointer;';
-      document.body.appendChild(openBtn);
+    if (reportSiblingBtn && reportSiblingBtn.parentElement) {
+      let topBtn = document.getElementById('rcTopReportChartBtn');
+      if (!topBtn) {
+        topBtn = document.createElement('button');
+        topBtn.id = 'rcTopReportChartBtn';
+        topBtn.type = 'button';
+        // Хажуугийн тайлангийн товчны яг ижил загвар (class)-ыг хуулж авна
+        topBtn.className = reportSiblingBtn.className;
+        topBtn.style.cssText = 'background:#059669; color:#fff; border-color:#059669; font-weight:800; cursor:pointer;';
+        topBtn.innerHTML = '📈 Нэгдсэн график / дүгнэлт';
+        topBtn.onclick = window.openStandaloneChartModal;
+
+        // Хажуугийн тайлангийн товчны яг ард нь оруулна
+        reportSiblingBtn.parentElement.insertBefore(topBtn, reportSiblingBtn.nextSibling);
+      }
     }
-    const modalOpen = document.getElementById('standaloneChartModal')?.style.display === 'flex';
-    openBtn.style.display = modalOpen ? 'none' : 'inline-flex';
   }
 
-  ensureOpenChartButton();
-  setInterval(ensureOpenChartButton, 1000);
+  placeChartButtonInTopToolbar();
+  setInterval(placeChartButtonInTopToolbar, 1000);
 })();
 </script>
 </body>
