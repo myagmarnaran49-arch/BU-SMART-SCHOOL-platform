@@ -5498,8 +5498,8 @@ async function generateCombinedRecommendation() {
   setInterval(attachRubricToTextareas, 1000);
 })();
 </script>
-    <!-- ===================================================================== -->
-<!-- СУРАГЧИЙН AI & БАГШИЙН ДАВТЛАГЫН ЦОНХ (ЭХ КОД ЭВДЭХГҮЙ МОДУЛЬ)        -->
+   <!-- ===================================================================== -->
+<!-- СУРАГЧИЙН AI & БАГШИЙН ДАВТЛАГЫН МОДУЛЬ (БҮРЭН ЦЭВЭР ХУВИЛБАР)         -->
 <!-- ===================================================================== -->
 <div id="studentTutorModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -5514,7 +5514,6 @@ async function generateCombinedRecommendation() {
       <button type="button" onclick="document.getElementById('studentTutorModal').style.display='none'" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">✕ Хаах</button>
     </div>
 
-    <!-- 1. СУРАГЧ СОНГОХ & ОНОШИЛГОО -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
       <div>
         <label class="block text-[11px] font-extrabold text-slate-600 mb-1">👤 Сурагчийн нэр сонгох (эсвэл бичих):</label>
@@ -5533,13 +5532,11 @@ async function generateCombinedRecommendation() {
       </div>
     </div>
 
-    <!-- 2. АНАЛИЗЫН ДҮН & БАГШИЙН ЗӨВЛӨМЖ -->
     <div id="tutorDiagnosisCard" class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2 text-xs text-slate-800">
       <div class="font-extrabold text-emerald-900">📊 Таны гүйцэтгэлийн оношилгоо ба Багшийн тэмдэглэл:</div>
       <div id="tutorSummaryText" class="leading-relaxed text-slate-700">Дээрх талбараас нэрээ сонгох эсвэл шууд "Давтлагын хичээл эхлүүлэх" товчийг дарна уу.</div>
     </div>
 
-    <!-- 3. AI ДАВТЛАГЫН ХИЧЭЭЛ & ДАСГАЛ ҮҮСГЭХ -->
     <div class="flex flex-wrap items-center gap-2">
       <button type="button" id="btnStartAiTutor" onclick="generateAiTutorLesson()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-md transition cursor-pointer">
         🚀 AI Багшаас давтлагын дасгал авах
@@ -5549,7 +5546,6 @@ async function generateCombinedRecommendation() {
 
     <div id="tutorLessonBox" class="hidden p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line"></div>
 
-    <!-- 4. СУРАГЧ ДАВТЛАГЫН ДАСГАЛАА ХИЙЖ ШАЛГУУЛАХ ХЭСЭГ -->
     <div id="tutorPracticeArea" class="hidden space-y-2.5 pt-2 border-t border-slate-200">
       <label class="block text-xs font-extrabold text-slate-800">✍️ Давтлагын дасгалын хариултаа энд бичнэ үү:</label>
       <textarea id="tutorPracticeAnswer" rows="3" placeholder="AI багшийн өгсөн дасгалын хариултыг энд бичээд шалгуулна уу..." class="w-full rounded-2xl border border-slate-300 p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
@@ -5561,119 +5557,66 @@ async function generateCombinedRecommendation() {
   </div>
 </div>
 
+<button id="btnOpenStudentTutor" type="button" onclick="openStudentTutorModal()" style="position:fixed; right:24px; bottom:86px; z-index:999999; padding:12px 20px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 24px rgba(5,150,105,0.4); border:2px solid #ffffff; cursor:pointer; white-space:nowrap;">
+  🎓 AI & Багшийн давтлага
+</button>
+
 <script>
-(function initStudentTutorModule() {
-  function placeTutorBtnAboveAiMentor() {
-    let btn = document.getElementById('btnOpenStudentTutor');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'btnOpenStudentTutor';
-      btn.type = 'button';
-      btn.textContent = '🎓 AI & Багшийн давтлага';
-      btn.onclick = function() {
-        const m = document.getElementById('studentTutorModal');
-        if (!m) return;
-        m.style.display = 'flex';
-        populateTutorStudents();
-        loadStudentTutorProfile();
-      };
-      document.body.appendChild(btn);
-    }
+function openStudentTutorModal() {
+  var m = document.getElementById('studentTutorModal');
+  if (!m) return;
+  m.style.display = 'flex';
+  populateTutorStudents();
+  loadStudentTutorProfile();
+}
 
-    // Дэлгэц дээрх "AI Багшаас зөвлөгөө авах" товчийг олж, түүний яг дээр байрлуулна
-    const aiMentorBtn = Array.from(document.querySelectorAll('button')).find(
-      b => b.id !== 'btnOpenStudentTutor' && (b.textContent.includes('AI Багшаас зөвлөгөө авах') || (b.getAttribute('onclick') || '').includes('toggleAiPanel'))
-    );
-
-    if (aiMentorBtn) {
-      const rect = aiMentorBtn.getBoundingClientRect();
+function alignTutorButton() {
+  var btn = document.getElementById('btnOpenStudentTutor');
+  if (!btn) return;
+  var buttons = document.querySelectorAll('button');
+  for (var i = 0; i < buttons.length; i++) {
+    var b = buttons[i];
+    if (b.id !== 'btnOpenStudentTutor' && b.textContent.indexOf('AI Багшаас зөвлөгөө авах') !== -1) {
+      var rect = b.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        const rightGap = Math.max(16, window.innerWidth - rect.right);
-        const bottomPos = Math.max(76, (window.innerHeight - rect.top) + 10);
-        btn.style.cssText = 'position:fixed; right:' + rightGap + 'px; bottom:' + bottomPos + 'px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
-        return;
+        var rightGap = Math.max(16, window.innerWidth - rect.right);
+        var bottomPos = Math.max(82, (window.innerHeight - rect.top) + 12);
+        btn.style.right = rightGap + 'px';
+        btn.style.bottom = bottomPos + 'px';
       }
+      break;
     }
-
-    // Хэрэв нил ягаан товч хараахан харагдаагүй үед баруун доод буланд цэвэрхэн байрлуулна
-    btn.style.cssText = 'position:fixed; right:24px; bottom:84px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
   }
+}
+window.addEventListener('load', alignTutorButton);
+window.addEventListener('resize', alignTutorButton);
+setInterval(alignTutorButton, 1200);
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', placeTutorBtnAboveAiMentor);
-  } else {
-    placeTutorBtnAboveAiMentor();
-  }
-  window.addEventListener('resize', placeTutorBtnAboveAiMentor);
-  setInterval(placeTutorBtnAboveAiMentor, 1000);
-})();
-<script>
-    (function initStudentTutorModule() {
-  function placeTutorBtnAboveAiMentor() {
-    let btn = document.getElementById('btnOpenStudentTutor');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'btnOpenStudentTutor';
-      btn.type = 'button';
-      btn.textContent = '🎓 AI & Багшийн давтлага';
-      btn.onclick = function() {
-        const m = document.getElementById('studentTutorModal');
-        if (!m) return;
-        m.style.display = 'flex';
-        populateTutorStudents();
-        loadStudentTutorProfile();
-      };
-      document.body.appendChild(btn);
-    }
-
-    const aiMentorBtn = Array.from(document.querySelectorAll('button')).find(
-      b => b.id !== 'btnOpenStudentTutor' && (b.textContent.includes('AI Багшаас зөвлөгөө авах') || (b.getAttribute('onclick') || '').includes('toggleAiPanel'))
-    );
-
-    if (aiMentorBtn) {
-      const rect = aiMentorBtn.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const rightGap = Math.max(16, window.innerWidth - rect.right);
-        const bottomPos = Math.max(76, (window.innerHeight - rect.top) + 10);
-        btn.style.cssText = 'position:fixed; right:' + rightGap + 'px; bottom:' + bottomPos + 'px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
-        return;
-      }
-    }
-
-    btn.style.cssText = 'position:fixed; right:24px; bottom:84px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', placeTutorBtnAboveAiMentor);
-  } else {
-    placeTutorBtnAboveAiMentor();
-  }
-  window.addEventListener('resize', placeTutorBtnAboveAiMentor);
-  setInterval(placeTutorBtnAboveAiMentor, 1000);
-})();
 function getTutorRecords() {
   if (typeof getRecords === 'function') return getRecords();
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const val = localStorage.getItem(localStorage.key(i));
-      if (val && val.startsWith('[') && val.includes('"student"')) return JSON.parse(val);
+    for (var i = 0; i < localStorage.length; i++) {
+      var val = localStorage.getItem(localStorage.key(i));
+      if (val && val.charAt(0) === '[' && val.indexOf('"student"') !== -1) return JSON.parse(val);
     }
   } catch (e) {}
   return [];
 }
 
 function populateTutorStudents() {
-  const dl = document.getElementById('tutorStudentList');
+  var dl = document.getElementById('tutorStudentList');
   if (!dl) return;
-  const recs = getTutorRecords();
-  const names = new Set();
-  recs.forEach(r => {
-    if (r.student) names.add(String(r.student).trim());
+  var recs = getTutorRecords();
+  var names = {};
+  recs.forEach(function(r) {
+    if (r.student) names[String(r.student).trim()] = true;
   });
-  dl.innerHTML = Array.from(names).map(n => `<option value="${n.replace(/"/g, '"')}"></option>`).join('');
+  dl.innerHTML = Object.keys(names).map(function(n) {
+    return '<option value="' + n.replace(/"/g, '"') + '"></option>';
+  }).join('');
 }
 
-let currentTutorContext = {
+var currentTutorContext = {
   studentName: 'Сурагч',
   weakestStepLabel: '4-р алхам: Дүгнэх, найруулга ба зөв бичих',
   avgScore: 0,
@@ -5682,25 +5625,26 @@ let currentTutorContext = {
 };
 
 function loadStudentTutorProfile() {
-  const nameInput = (document.getElementById('tutorStudentInput')?.value || '').trim();
-  const summaryEl = document.getElementById('tutorSummaryText');
+  var inp = document.getElementById('tutorStudentInput');
+  var nameInput = inp ? inp.value.trim() : '';
+  var summaryEl = document.getElementById('tutorSummaryText');
   if (!summaryEl) return;
 
-  const recs = getTutorRecords();
-  const studentRecs = nameInput
-    ? recs.filter(r => String(r.student || '').trim().toLowerCase() === nameInput.toLowerCase())
+  var recs = getTutorRecords();
+  var studentRecs = nameInput
+    ? recs.filter(function(r) { return String(r.student || '').trim().toLowerCase() === nameInput.toLowerCase(); })
     : recs;
 
-  let teacherNote = '';
-  const tnEl = document.getElementById('tnTextarea');
+  var teacherNote = '';
+  var tnEl = document.getElementById('tnTextarea');
   if (tnEl && tnEl.value.trim()) {
     teacherNote = tnEl.value.trim();
   } else {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.includes('teacher') || k.includes('note') || k.includes('tn_'))) {
-        const v = localStorage.getItem(k);
-        if (v && v.length > 5 && !v.startsWith('[')) { teacherNote = v; break; }
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && (k.indexOf('teacher') !== -1 || k.indexOf('note') !== -1 || k.indexOf('tn_') !== -1)) {
+        var v = localStorage.getItem(k);
+        if (v && v.length > 5 && v.charAt(0) !== '[') { teacherNote = v; break; }
       }
     }
   }
@@ -5713,38 +5657,36 @@ function loadStudentTutorProfile() {
       teacherNote: teacherNote,
       lastLessonText: ''
     };
-    summaryEl.innerHTML = `
-      <div>• <b>Сурагч:</b> ${nameInput || 'Ерөнхий'} (Одоогоор бүртгэлтэй дүн олдсонгүй — ерөнхий давтлагаар эхэлнэ)</div>
-      ${teacherNote ? `<div class="mt-1 p-2 rounded-xl bg-white border border-emerald-200">👨‍🏫 <b>Багшийн зөвлөмж:</b> ${teacherNote}</div>` : ''}
-    `;
+    summaryEl.innerHTML = '<div>• <b>Сурагч:</b> ' + (nameInput || 'Ерөнхий') + ' (Одоогоор бүртгэлтэй дүн олдсонгүй — ерөнхий давтлагаар эхэлнэ)</div>' +
+      (teacherNote ? '<div class="mt-1 p-2 rounded-xl bg-white border border-emerald-200">👨‍🏫 <b>Багшийн зөвлөмж:</b> ' + teacherNote + '</div>' : '');
     return;
   }
 
-  const sums = [0, 0, 0, 0];
-  let totalPct = 0;
-  studentRecs.forEach(r => {
+  var sums = [0, 0, 0, 0];
+  var totalPct = 0;
+  studentRecs.forEach(function(r) {
     totalPct += Number(r.percent || 0);
     if (typeof extractFourSteps === 'function') {
-      const ex = extractFourSteps(r);
-      for (let i = 0; i < 4; i++) sums[i] += ex.values[i];
+      var ex = extractFourSteps(r);
+      for (var i = 0; i < 4; i++) sums[i] += ex.values[i];
     } else {
-      const p = Number(r.percent || 0);
+      var p = Number(r.percent || 0);
       sums[0] += p; sums[1] += p; sums[2] += p; sums[3] += p;
     }
   });
 
-  const avgs = sums.map(s => Math.round(s / studentRecs.length));
-  const avgAll = Math.round(totalPct / studentRecs.length);
-  const stepLabels = [
+  var avgs = sums.map(function(s) { return Math.round(s / studentRecs.length); });
+  var avgAll = Math.round(totalPct / studentRecs.length);
+  var stepLabels = [
     '1-р алхам: Баримт, мэдээлэл олох',
     '2-р алхам: Утга санааг ойлгох',
     '3-р алхам: Задлан шинжлэх',
     '4-р алхам: Дүгнэх, найруулга ба зөв бичих'
   ];
 
-  let minIdx = 0;
-  for (let i = 1; i < 4; i++) {
-    if (avgs[i] < avgs[minIdx]) minIdx = i;
+  var minIdx = 0;
+  for (var j = 1; j < 4; j++) {
+    if (avgs[j] < avgs[minIdx]) minIdx = j;
   }
 
   currentTutorContext = {
@@ -5755,31 +5697,30 @@ function loadStudentTutorProfile() {
     lastLessonText: ''
   };
 
-  summaryEl.innerHTML = `
-    <div>• <b>Нийт гүйцэтгэл (${studentRecs.length} дасгал):</b> Дундаж <b>${avgAll}%</b></div>
-    <div>• <b>Алхмуудын үзүүлэлт:</b> 1-р алхам (${avgs[0]}%) | 2-р алхам (${avgs[1]}%) | 3-р алхам (${avgs[2]}%) | 4-р алхам (${avgs[3]}%)</div>
-    <div class="text-rose-700 font-bold">• ⚠️ Түлхүү давтлага хийх чиглэл: ${stepLabels[minIdx]} (${avgs[minIdx]}%)</div>
-    ${teacherNote ? `<div class="mt-1.5 p-2.5 rounded-xl bg-white border border-emerald-200 text-slate-800">👨‍🏫 <b>Багшийн дүгнэлт/зөвлөмж:</b> ${teacherNote}</div>` : ''}
-  `;
+  summaryEl.innerHTML =
+    '<div>• <b>Нийт гүйцэтгэл (' + studentRecs.length + ' дасгал):</b> Дундаж <b>' + avgAll + '%</b></div>' +
+    '<div>• <b>Алхмуудын үзүүлэлт:</b> 1-р алхам (' + avgs[0] + '%) | 2-р алхам (' + avgs[1] + '%) | 3-р алхам (' + avgs[2] + '%) | 4-р алхам (' + avgs[3] + '%)</div>' +
+    '<div class="text-rose-700 font-bold">• ⚠️ Түлхүү давтлага хийх чиглэл: ' + stepLabels[minIdx] + ' (' + avgs[minIdx] + '%)</div>' +
+    (teacherNote ? '<div class="mt-1.5 p-2.5 rounded-xl bg-white border border-emerald-200 text-slate-800">👨‍🏫 <b>Багшийн дүгнэлт/зөвлөмж:</b> ' + teacherNote + '</div>' : '');
 }
 
 async function callTutorGemini(promptText) {
-  let apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+  var apiKey = localStorage.getItem('bu_gemini_api_key') || '';
   if (!apiKey) {
-    const entered = prompt('Google Gemini API түлхүүрээ оруулна уу:');
+    var entered = prompt('Google Gemini API түлхүүрээ оруулна уу:');
     if (!entered || !entered.trim()) return null;
     apiKey = entered.trim();
     localStorage.setItem('bu_gemini_api_key', apiKey);
   }
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
-  for (let i = 0; i < models.length; i++) {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+  var models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+  for (var i = 0; i < models.length; i++) {
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
     });
-    const data = await res.json();
-    if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+    var data = await res.json();
+    if (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
       return data.candidates[0].content.parts[0].text;
     }
   }
@@ -5787,40 +5728,42 @@ async function callTutorGemini(promptText) {
 }
 
 async function generateAiTutorLesson() {
-  const btn = document.getElementById('btnStartAiTutor');
-  const box = document.getElementById('tutorLessonBox');
-  const practiceArea = document.getElementById('tutorPracticeArea');
-  const focusVal = document.getElementById('tutorFocusSelect').value;
+  var btn = document.getElementById('btnStartAiTutor');
+  var box = document.getElementById('tutorLessonBox');
+  var practiceArea = document.getElementById('tutorPracticeArea');
+  var focusVal = document.getElementById('tutorFocusSelect').value;
 
-  const focusMap = {
+  var focusMap = {
     auto: currentTutorContext.weakestStepLabel,
     step1: '1-р алхам: Баримт, мэдээлэл олох чадвар',
     step2: '2-р алхам: Утга санааг ойлгох чадвар',
     step3: '3-р алхам: Задлан шинжлэх, харьцуулах чадвар',
     step4: '4-р алхам: Дүгнэх, найруулга зүй ба монголоор зөв бичих дүрэм'
   };
-  const chosenFocus = focusMap[focusVal] || currentTutorContext.weakestStepLabel;
-  const passageTitle = document.getElementById('wsPassageTitle')?.textContent || '';
-  const passageBody = (document.getElementById('readerBody')?.innerText || '').slice(0, 1500);
+  var chosenFocus = focusMap[focusVal] || currentTutorContext.weakestStepLabel;
+  var titleEl = document.getElementById('wsPassageTitle');
+  var bodyEl = document.getElementById('readerBody');
+  var passageTitle = titleEl ? titleEl.textContent : '';
+  var passageBody = bodyEl ? bodyEl.innerText.slice(0, 1500) : '';
 
   btn.disabled = true;
   btn.textContent = '⏳ AI Багш давтлага бэлтгэж байна...';
   box.classList.remove('hidden');
   box.textContent = 'Танд зориулсан тайлбар болон давтлагын дасгалыг боловсруулж байна...';
 
-  const promptText = [
-    `Чи бол Монголын ЕБС-ийн халамжтай, чадварлаг Монгол хэл, уран зохиолын багш юм.`,
-    `Сурагч: "${currentTutorContext.studentName}" (Дундаж гүйцэтгэл: ${currentTutorContext.avgScore}%).`,
-    `Давтлага авах шаардлагатай гол чиглэл: "${chosenFocus}".`,
-    currentTutorContext.teacherNote ? `Багшийн өгсөн дүгнэлт/зөвлөмж: "${currentTutorContext.teacherNote}".` : '',
-    passageBody ? `Одоо уншиж буй эх ("${passageTitle}"): "${passageBody}"` : '',
-    `\nДаалгавар:`,
-    `1. 💡 ЭНГИЙН ТАЙЛБАР: Энэ чадварыг (болон найруулга, зөв бичих дүрмийг) хэрхэн амархан эзэмших 3 алтан дүрмийг сурагчид ойлгомжтой, урамшуулсан өнгө аясаар тайлбарла.`,
-    `2. 📝 ДАВТЛАГЫН 2 ДАСГАЛ: Сурагчийн өөрөө бичиж хариулах 2 богино дасгал (1 нь уншсан ойлголт/задлан шинжлэл, 1 нь дүгнэлт бичих буюу найруулга, зөв бичих дүрэм шалгах дасгал) зохиож өг. Хариултыг нь шууд битгий бич, сурагч өөрөө бодож бичнэ.`
+  var promptText = [
+    'Чи бол Монголын ЕБС-ийн халамжтай, чадварлаг Монгол хэл, уран зохиолын багш юм.',
+    'Сурагч: "' + currentTutorContext.studentName + '" (Дундаж гүйцэтгэл: ' + currentTutorContext.avgScore + '%).',
+    'Давтлага авах шаардлагатай гол чиглэл: "' + chosenFocus + '".',
+    currentTutorContext.teacherNote ? 'Багшийн өгсөн дүгнэлт/зөвлөмж: "' + currentTutorContext.teacherNote + '".' : '',
+    passageBody ? 'Одоо уншиж буй эх ("' + passageTitle + '"): "' + passageBody + '"' : '',
+    '\nДаалгавар:',
+    '1. 💡 ЭНГИЙН ТАЙЛБАР: Энэ чадварыг (болон найруулга, зөв бичих дүрмийг) хэрхэн амархан эзэмших 3 алтан дүрмийг сурагчид ойлгомжтой, урамшуулсан өнгө аясаар тайлбарла.',
+    '2. 📝 ДАВТЛАГЫН 2 ДАСГАЛ: Сурагчийн өөрөө бичиж хариулах 2 богино дасгал (1 нь уншсан ойлголт/задлан шинжлэл, 1 нь дүгнэлт бичих буюу найруулга, зөв бичих дүрэм шалгах дасгал) зохиож өг. Хариултыг нь шууд битгий бич, сурагч өөрөө бодож бичнэ.'
   ].join('\n');
 
   try {
-    const reply = await callTutorGemini(promptText);
+    var reply = await callTutorGemini(promptText);
     if (reply) {
       currentTutorContext.lastLessonText = reply;
       box.textContent = reply;
@@ -5835,31 +5778,31 @@ async function generateAiTutorLesson() {
 }
 
 async function checkAiTutorPractice() {
-  const ans = document.getElementById('tutorPracticeAnswer').value.trim();
+  var ans = document.getElementById('tutorPracticeAnswer').value.trim();
   if (!ans) {
     alert('Эхлээд давтлагын дасгалын хариултаа бичнэ үү!');
     return;
   }
-  const btn = document.getElementById('btnCheckTutorPractice');
-  const fbBox = document.getElementById('tutorFeedbackBox');
+  var btn = document.getElementById('btnCheckTutorPractice');
+  var fbBox = document.getElementById('tutorFeedbackBox');
 
   btn.disabled = true;
   btn.textContent = '⏳ AI Багш шалгаж байна...';
   fbBox.classList.remove('hidden');
   fbBox.textContent = 'Хариултыг агуулга, найруулга, монголоор зөв бичих дүрмээр шалгаж байна...';
 
-  const promptText = [
-    `Чи бол Монгол хэлний багш. Сурагчид дараах давтлагын дасгалыг өгсөн:`,
-    `"${currentTutorContext.lastLessonText}"`,
-    `\nСурагчийн бичсэн хариулт:\n"${ans}"`,
-    `\nДаалгавар:`,
-    `1. Юуг зөв ойлгож, сайн хийснийг урамшуулж магт.`,
-    `2. Агуулга, Найруулга зүй, Монголоор зөв бичих дүрмийн алдаа байвал "❌ Буруу → ✅ Зөв (Тайлбар)" хэлбэрээр зөөлөн засаж өг.`,
-    `3. Давтлагыг амжилттай дүүргэсэн эсэх дүгнэлт өг.`
+  var promptText = [
+    'Чи бол Монгол хэлний багш. Сурагчид дараах давтлагын дасгалыг өгсөн:',
+    '"' + currentTutorContext.lastLessonText + '"',
+    '\nСурагчийн бичсэн хариулт:\n"' + ans + '"',
+    '\nДаалгавар:',
+    '1. Юуг зөв ойлгож, сайн хийснийг урамшуулж магт.',
+    '2. Агуулга, Найруулга зүй, Монголоор зөв бичих дүрмийн алдаа байвал "❌ Буруу → ✅ Зөв (Тайлбар)" хэлбэрээр зөөлөн засаж өг.',
+    '3. Давтлагыг амжилттай дүүргэсэн эсэх дүгнэлт өг.'
   ].join('\n');
 
   try {
-    const reply = await callTutorGemini(promptText);
+    var reply = await callTutorGemini(promptText);
     if (reply) fbBox.textContent = reply;
   } catch (e) {
     fbBox.textContent = '⚠️ ' + e.message;
@@ -5868,20 +5811,11 @@ async function checkAiTutorPractice() {
     btn.textContent = '✅ Хариултаа AI Багшаар шалгуулах';
   }
 }
-</script>
 
-<!-- ===================================================================== -->
-<!-- AI ДҮГНЭЛТИЙН ###, *** ТЭМДЭГЛЭГЭЭГ ЦЭВЭРЛЭЖ ОЙЛГОМЖТОЙ ХАРУУЛАХ     -->
-<!-- ===================================================================== -->
-<script>
 (function initCleanAiFormatter() {
   function formatCleanText(raw) {
     if (!raw) return '';
-    let safe = raw
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>');
-
+    var safe = raw.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
     safe = safe.replace(/^#{1,4}\s*(.+)$/gm, '<div class="font-extrabold text-slate-900 text-sm mt-3 mb-1 border-b border-slate-200/80 pb-0.5">$1</div>');
     safe = safe.replace(/\*\*(.+?)\*\*/g, '<b class="font-extrabold text-slate-900">$1</b>');
     safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
@@ -5891,29 +5825,17 @@ async function checkAiTutorPractice() {
     return safe;
   }
 
-  const targetSelectors = [
-    '#aiResponseBox',
-    '#monthlyAiReportBox',
-    '#combinedAdviceBox',
-    '#tutorLessonBox',
-    '#tutorFeedbackBox',
-    '[data-eval-res="1"]'
-  ];
-
-  function scanAndCleanBoxes() {
-    document.querySelectorAll(targetSelectors.join(',')).forEach(box => {
-      const currentText = box.textContent || '';
-      if (!currentText.trim() || currentText.includes('Түр хүлээнэ үү') || currentText.includes('шалгаж байна') || currentText.includes('боловсруулж байна')) {
-        return;
-      }
-      if (currentText.includes('**') || /^#{1,4}\s/m.test(currentText) || /^\s*\*\s/m.test(currentText)) {
+  var selectors = ['#aiResponseBox', '#monthlyAiReportBox', '#combinedAdviceBox', '#tutorLessonBox', '#tutorFeedbackBox', '[data-eval-res="1"]'];
+  setInterval(function() {
+    document.querySelectorAll(selectors.join(',')).forEach(function(box) {
+      var txt = box.textContent || '';
+      if (!txt.trim() || txt.indexOf('Түр хүлээнэ үү') !== -1 || txt.indexOf('шалгаж байна') !== -1 || txt.indexOf('боловсруулж байна') !== -1) return;
+      if (txt.indexOf('**') !== -1 || /^#{1,4}\s/m.test(txt) || /^\s*\*\s/m.test(txt)) {
         box.classList.remove('whitespace-pre-line');
-        box.innerHTML = formatCleanText(currentText);
+        box.innerHTML = formatCleanText(txt);
       }
     });
-  }
-
-  setInterval(scanAndCleanBoxes, 400);
+  }, 400);
 })();
 </script>
 </body>
