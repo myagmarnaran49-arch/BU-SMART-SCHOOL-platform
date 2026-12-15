@@ -4710,32 +4710,19 @@ function updateStandaloneChart() {
 }
 </script>
    <!-- ===================================================================== -->
-<!-- 4 ТОВЧИЙГ "ТЭРГҮҮЛЭГЧ СУРАГЧИД" ХЭСГИЙН ДООР БАЙРЛУУЛАХ (АЛГА БОЛОХГҮЙ) -->
+<!-- 4 ТОВЧИЙГ ЗӨВХӨН БАГШИЙН ДЭЛГЭЦ ДЭЭР ХАРУУЛАХ                         -->
 <!-- ===================================================================== -->
 <script>
 (function() {
-  function isPublicOrStudentScreen() {
-    const bodyText = document.body ? document.body.innerText : '';
-    // Нүүр хуудасны нэвтрэх цонх ил байгаа эсэх
-    if (
-      bodyText.includes('Ангийн сурагчдын нууц кодоор нэвтрэх хамгаалалттай') ||
-      bodyText.includes('Шинэ эх болон дүнгийн мэдээлэл онлайнаар синхрончлогдоно')
-    ) {
+  function isTeacherLoggedIn() {
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'teacher') {
       return true;
     }
-    // Багшийн дүнгийн хүснэгт байхгүй бөгөөд сурагчийн уншлагын хэсэг ил байгаа эсэх
-    const hasTeacherSigns =
-      bodyText.includes('Тэргүүлэгч') ||
-      bodyText.includes('дүнгийн') ||
-      bodyText.includes('Дүнгийн') ||
-      bodyText.includes('Excel') ||
-      bodyText.includes('CSV') ||
-      bodyText.includes('Багш');
-    return !hasTeacherSigns;
+    const dash = document.getElementById('teacherDashboardView');
+    return !!(dash && !dash.classList.contains('hidden'));
   }
 
   function findTargetAnchor() {
-    // 1. Эхлээд "Тэргүүлэгч сурагчид" эсвэл "Тэргүүлэгч" хэсгийг хайх
     const allEls = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, section, p'));
     for (let i = 0; i < allEls.length; i++) {
       const el = allEls[i];
@@ -4755,7 +4742,6 @@ function updateStandaloneChart() {
       }
     }
 
-    // 2. Хэрэв тэр гарчиг олдохгүй бол багшийн дүнгийн хүснэгтийн (table) доор байрлуулах
     const tables = Array.from(document.querySelectorAll('table'));
     for (let i = 0; i < tables.length; i++) {
       const tbl = tables[i];
@@ -4765,7 +4751,6 @@ function updateStandaloneChart() {
         return { el: wrap, position: 'after' };
       }
     }
-
     return null;
   }
 
@@ -4797,18 +4782,18 @@ function updateStandaloneChart() {
 
   function placeButtonsSafely() {
     const buttons = findFourButtons();
-    if (buttons.length === 0) return;
-
     let dock = document.getElementById('teacherToolsDock');
 
-    // Зөвхөн нүүр хуудас болон сурагчийн дэлгэц дээр л нууна
-    if (isPublicOrStudentScreen()) {
+    // Багш биш (сурагч эсвэл нэвтрэх цонх) бол бүрэн нууна
+    if (!isTeacherLoggedIn()) {
       if (dock) dock.style.display = 'none';
       buttons.forEach(function(item) {
         item.btn.style.display = 'none';
       });
       return;
     }
+
+    if (buttons.length === 0) return;
 
     const target = findTargetAnchor();
 
@@ -4828,14 +4813,12 @@ function updateStandaloneChart() {
     }
 
     if (target && target.el && target.el.parentNode) {
-      // "Тэргүүлэгч сурагчид" хэсгийн ЯГ ДООР цэвэрхэн карт болж орно
       dock.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; margin-top:16px; margin-bottom:16px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; box-shadow:0 4px 14px rgba(15,23,42,0.06); width:100%;';
       if (target.el.nextSibling !== dock) {
         target.el.parentNode.insertBefore(dock, target.el.nextSibling);
       }
     } else {
-      // Хэрэв байрлуулах блок олдохгүй байсан ч ХЭЗЭЭ Ч АЛГА БОЛОХГҮЙгээр доод талд ил харагдана
-      dock.style.cssText = 'position:fixed; bottom:16px; left:16px; right:16px; z-index:99990; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; border-radius:18px; background:#ffffff; border:1px solid #cbd5e1; box-shadow:0 10px 25px rgba(15,23,42,0.18);';
+      dock.style.cssText = 'position:fixed; bottom:16px; left:16px; right:16px; z-index:40; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; border-radius:18px; background:#ffffff; border:1px solid #cbd5e1; box-shadow:0 10px 25px rgba(15,23,42,0.18);';
       if (dock.parentNode !== document.body) {
         document.body.appendChild(dock);
       }
@@ -4867,7 +4850,7 @@ function updateStandaloneChart() {
     });
   }
 
-  setInterval(placeButtonsSafely, 400);
+  setInterval(placeButtonsSafely, 500);
   document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
