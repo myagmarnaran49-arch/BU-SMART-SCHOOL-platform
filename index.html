@@ -4485,6 +4485,25 @@ function getScTaskName(r) {
   return String(r.title || r.textTitle || r.passageTitle || r.passage || 'Нэргүй дасгал').trim();
 }
 
+const GRADE_9_ALLOWED_TOPICS = [
+  "Хөхөө өвлийн хүйтэнд, хөр цасны жаварт",
+  "Аавын хүү аашинд дийлдэнэ",
+  "Зүйр цэцэн үгсийн уран яруу утга",
+  "Хээр талын ганц улиас"
+];
+
+function matchAllowedTopic(title, allowedTopic) {
+  const t = String(title || '').trim();
+  return t === allowedTopic || t.includes(allowedTopic) || allowedTopic.includes(t);
+}
+
+function isAllowedTopicForGrade(grade, title) {
+  if (grade !== '9') return true;
+  return GRADE_9_ALLOWED_TOPICS.some(function(allowed) {
+    return matchAllowedTopic(title, allowed);
+  });
+}
+
 function populateScTaskDropdown() {
   const grade = document.getElementById('scGradeSelect').value;
   const taskSelect = document.getElementById('scTaskSelect');
@@ -4492,16 +4511,27 @@ function populateScTaskDropdown() {
 
   const prevVal = taskSelect.value;
   const recs = getScRecords().filter(function(r) {
-    if (grade === 'all') return true;
-    const m = String(r.className || '').match(/\d+/);
-    return m && m[0] === grade;
+    if (grade !== 'all') {
+      const m = String(r.className || '').match(/\d+/);
+      if (!m || m[0] !== grade) return false;
+    }
+    return isAllowedTopicForGrade(grade, getScTaskName(r));
   });
 
   const taskCounts = new Map();
-  recs.forEach(function(r) {
-    const t = getScTaskName(r);
-    taskCounts.set(t, (taskCounts.get(t) || 0) + 1);
-  });
+  if (grade === '9') {
+    GRADE_9_ALLOWED_TOPICS.forEach(function(t) { taskCounts.set(t, 0); });
+    recs.forEach(function(r) {
+      const rawTitle = getScTaskName(r);
+      const matched = GRADE_9_ALLOWED_TOPICS.find(function(t) { return matchAllowedTopic(rawTitle, t); });
+      if (matched) taskCounts.set(matched, (taskCounts.get(matched) || 0) + 1);
+    });
+  } else {
+    recs.forEach(function(r) {
+      const t = getScTaskName(r);
+      taskCounts.set(t, (taskCounts.get(t) || 0) + 1);
+    });
+  }
 
   taskSelect.innerHTML = '';
   const allOpt = document.createElement('option');
@@ -4569,13 +4599,15 @@ function updateStandaloneChart() {
 
   const all = getScRecords();
   let recs = all.filter(function(r) {
-    if (grade === 'all') return true;
-    const m = String(r.className || '').match(/\d+/);
-    return m && m[0] === grade;
+    if (grade !== 'all') {
+      const m = String(r.className || '').match(/\d+/);
+      if (!m || m[0] !== grade) return false;
+    }
+    return isAllowedTopicForGrade(grade, getScTaskName(r));
   });
 
   if (mode === 'tasks' && selectedTask !== '__ALL__') {
-    recs = recs.filter(function(r) { return getScTaskName(r) === selectedTask; });
+    recs = recs.filter(function(r) { return matchAllowedTopic(getScTaskName(r), selectedTask); });
   }
 
   document.getElementById('scStatCount').textContent = recs.length + ' удаа';
