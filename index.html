@@ -4484,7 +4484,7 @@ function renderFourStepsAnalysis() {
 })();
 </script>
   <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (ДЭЭД ТАЙЛАНГИЙН МӨРӨНД - БҮРЭН КОД)   -->
+<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (100% ШИНЭЧЛЭГДСЭН ХУВИЛБАР)            -->
 <!-- ===================================================================== -->
 <div id="standaloneChartModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -4517,8 +4517,8 @@ function renderFourStepsAnalysis() {
       <div>
         <label class="block text-xs font-extrabold text-slate-700 mb-1">2. Харьцуулах хэлбэр:</label>
         <select id="scModeSelect" onchange="onScModeChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800">
-          <option value="tasks">📚 Даалгавар (Дасгал) тус бүрээр</option>
           <option value="students">👥 Сурагч тус бүрээр</option>
+          <option value="tasks">📚 Даалгавар (Дасгал) тус бүрээр</option>
           <option value="levels">🎯 Түвшингийн хуваарилалт (Дугуй)</option>
         </select>
       </div>
@@ -4578,7 +4578,7 @@ function renderFourStepsAnalysis() {
     try {
       const raw = JSON.parse(localStorage.getItem('rc_platform_records_v3') || '[]');
       const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
-      return arr.filter(Boolean);
+      return arr.filter(r => r && typeof r === 'object');
     } catch (e) { return []; }
   }
 
@@ -4586,8 +4586,8 @@ function renderFourStepsAnalysis() {
     const list = [];
     const seen = new Set();
     function addP(p) {
-      if (!p) return;
-      const title = String(p.title || p.name || '').trim();
+      if (!p || typeof p !== 'object') return;
+      const title = String(p.title || p.name || p.passageTitle || '').trim();
       if (!title || seen.has(title)) return;
       seen.add(title);
       list.push({
@@ -4618,41 +4618,52 @@ function renderFourStepsAnalysis() {
     return list;
   }
 
+  // Аливаа бичлэгээс сурагчийн нэрийг ямар ч түлхүүрээр хадгалсан байсан шууд олно
   function extractStudentName(r) {
     if (!r || typeof r !== 'object') return 'Нэргүй';
-    const direct = r.studentName || r.student || r.fullName || r.student_name ||
-                   r.displayName || r.username || r.userName || r.pupilName ||
-                   r.learnerName || r.ner || r.name || r.user;
-    if (direct && typeof direct === 'string' && direct.trim()) return direct.trim();
-    if (direct && typeof direct === 'object') {
-      const nested = direct.name || direct.fullName || direct.studentName;
-      if (nested && String(nested).trim()) return String(nested).trim();
+    const knownKeys = [
+      'studentName', 'student', 'fullName', 'student_name', 'sName', 'childName',
+      'displayName', 'username', 'userName', 'pupilName', 'learnerName', 'ner', 'name', 'user'
+    ];
+    for (const k of knownKeys) {
+      const v = r[k];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+      if (v && typeof v === 'object') {
+        const sub = v.name || v.fullName || v.studentName || v.displayName;
+        if (typeof sub === 'string' && sub.trim()) return sub.trim();
+      }
     }
+    // Дээрх түлхүүрүүдэд байхгүй бол бичлэгийн дурын богино текст талбарыг (эхийн нэр, анги, огнооноос бусад) авна
+    const ignoreKeys = new Set(['id', 'passageid', 'passagetitle', 'title', 'texttitle', 'grade', 'level', 'classgrade', 'studentclass', 'date', 'timestamp', 'createdat', 'time', 'mode', 'type']);
     for (const k of Object.keys(r)) {
-      const kl = k.toLowerCase();
-      if ((kl.includes('student') || kl.includes('name') || kl.includes('user')) &&
-          !kl.includes('passage') && !kl.includes('title') && !kl.includes('class') && !kl.includes('grade')) {
-        if (typeof r[k] === 'string' && r[k].trim().length >= 2) return r[k].trim();
+      if (ignoreKeys.has(k.toLowerCase())) continue;
+      const v = r[k];
+      if (typeof v === 'string') {
+        const s = v.trim();
+        if (s.length >= 2 && s.length <= 40 && !/^\d{4}-\d{2}/.test(s) && !/^https?:/.test(s)) {
+          return s;
+        }
       }
     }
     return 'Нэргүй';
   }
 
+  // Ойлголтын хувийг ямар ч хэлбэрээр (pct, score, correct/total, эсвэл 0..100 тоо) алдаагүй уншина
   function extractPct(r) {
     if (!r || typeof r !== 'object') return 0;
+    const c = parseFloat(r.correct ?? r.correctCount ?? r.right ?? r.hits ?? r.correctAnswers);
+    const t = parseFloat(r.total ?? r.totalQuestions ?? r.questionCount ?? r.questions ?? r.maxScore);
+    if (Number.isFinite(c) && Number.isFinite(t) && t > 0) {
+      return Math.min(100, Math.max(0, Math.round((c / t) * 100)));
+    }
     const candidates = [
       r.pct, r.percent, r.percentage, r.comprehension, r.comprehensionPct,
-      r.accuracy, r.scorePct, r.score, r.resultPct, r.avgPct
+      r.accuracy, r.scorePct, r.score, r.resultPct, r.avgPct, r.understanding
     ];
     for (const raw of candidates) {
       if (raw === undefined || raw === null || raw === '') continue;
       const num = parseFloat(String(raw).replace('%', '').trim());
-      if (Number.isFinite(num)) return Math.min(100, Math.max(0, num));
-    }
-    const c = parseFloat(r.correct ?? r.correctCount ?? r.right ?? r.hits);
-    const t = parseFloat(r.total ?? r.totalQuestions ?? r.questionCount ?? r.questions);
-    if (Number.isFinite(c) && Number.isFinite(t) && t > 0) {
-      return Math.min(100, Math.max(0, Math.round((c / t) * 100)));
+      if (Number.isFinite(num)) return Math.min(100, Math.max(0, Math.round(num)));
     }
     return 0;
   }
@@ -4663,20 +4674,20 @@ function renderFourStepsAnalysis() {
     for (const raw of candidates) {
       if (raw === undefined || raw === null || raw === '') continue;
       const num = parseFloat(String(raw).replace(/[^\d.]/g, ''));
-      if (Number.isFinite(num)) return num;
+      if (Number.isFinite(num)) return Math.round(num);
     }
     return 0;
   }
 
   function matchGradeValue(gRaw, gradeVal) {
     if (!gradeVal || gradeVal === 'all') return true;
-    const gStr = String(gRaw || '').toLowerCase();
+    const gStr = String(gRaw || '').trim().toLowerCase();
     if (!gStr) return true;
     const numMatch = gStr.match(/\d+/);
     const num = numMatch ? numMatch[0] : '';
-    if (gradeVal === '3') return num === '3';
-    if (gradeVal === '9') return num === '8' || num === '9' || gStr.includes('9') || gStr.includes('8');
-    if (gradeVal === '12') return num === '12' || gStr.includes('12');
+    if (gradeVal === '3') return num === '3' || num === '1' || num === '2' || num === '4' || num === '5' || gStr.includes('бага');
+    if (gradeVal === '9') return num === '6' || num === '7' || num === '8' || num === '9' || gStr.includes('дунд');
+    if (gradeVal === '12') return num === '10' || num === '11' || num === '12' || gStr.includes('ахлах');
     return num === String(gradeVal);
   }
 
@@ -4685,14 +4696,25 @@ function renderFourStepsAnalysis() {
     const taskVal = document.getElementById('scTaskSelect')?.value || '__ALL__';
     const allP = getAllPassagesList();
     const idToTitle = {};
-    allP.forEach(p => { idToTitle[p.id] = p.title; });
+    const titleToGrade = {};
+    allP.forEach(p => {
+      idToTitle[p.id] = p.title;
+      titleToGrade[p.title] = p.grade;
+    });
 
-    let recs = getScRecords().filter(r => matchGradeValue(r.grade ?? r.classGrade ?? r.level ?? r.studentClass, gradeVal));
+    let recs = getScRecords().filter(r => {
+      const pid = String(r.passageId || '');
+      const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || '').trim();
+      const rawGrade = r.grade ?? r.classGrade ?? r.level ?? r.studentClass ?? titleToGrade[title] ?? '';
+      return matchGradeValue(rawGrade, gradeVal);
+    });
+
     if (!ignoreTask && taskVal !== '__ALL__') {
+      const target = taskVal.trim().toLowerCase();
       recs = recs.filter(r => {
-        const pid = String(r.passageId || '');
-        const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || pid).trim();
-        return title === taskVal || pid === taskVal;
+        const pid = String(r.passageId || '').trim();
+        const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || pid).trim().toLowerCase();
+        return title === target || pid.toLowerCase() === target || title.includes(target) || target.includes(title);
       });
     }
     return recs;
@@ -4702,7 +4724,6 @@ function renderFourStepsAnalysis() {
     const taskSel = document.getElementById('scTaskSelect');
     const gradeVal = document.getElementById('scGradeSelect')?.value || 'all';
     if (!taskSel) return;
-
     const prev = taskSel.value;
     const allP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal));
     taskSel.innerHTML = '<option value="__ALL__">Бүх дасгалыг харьцуулах</option>';
@@ -4724,7 +4745,7 @@ function renderFourStepsAnalysis() {
   };
 
   window.updateStandaloneChart = function() {
-    const mode = document.getElementById('scModeSelect')?.value || 'tasks';
+    const mode = document.getElementById('scModeSelect')?.value || 'students';
     const taskVal = document.getElementById('scTaskSelect')?.value || '__ALL__';
     const recs = getFilteredRecords(false);
     const allP = getAllPassagesList();
@@ -4736,24 +4757,24 @@ function renderFourStepsAnalysis() {
     const avgWpm = totalRuns ? Math.round(recs.reduce((s, r) => s + extractWpm(r), 0) / totalRuns) : 0;
 
     document.getElementById('scStatCount').textContent = totalRuns + ' удаа';
-    document.getElementById('scStatPct').textContent = avgPct + '%';
-    document.getElementById('scStatWpm').textContent = avgWpm + ' үг/мин';
+    document.getElementById('scStatPct').textContent = (Number.isFinite(avgPct) ? avgPct : 0) + '%';
+    document.getElementById('scStatWpm').textContent = (Number.isFinite(avgWpm) ? avgWpm : 0) + ' үг/мин';
 
     const emptyEl = document.getElementById('scEmptyMsg');
     const canvas = document.getElementById('scMainCanvas');
     const titleEl = document.getElementById('scChartTitle');
 
     if (totalRuns === 0) {
-      emptyEl.style.display = 'block';
-      canvas.style.display = 'none';
-      titleEl.textContent = '📊 Гүйцэтгэлийн график';
+      if (emptyEl) emptyEl.style.display = 'block';
+      if (canvas) canvas.style.display = 'none';
+      if (titleEl) titleEl.textContent = '📊 Гүйцэтгэлийн график';
       return;
     }
-    emptyEl.style.display = 'none';
-    canvas.style.display = 'block';
+    if (emptyEl) emptyEl.style.display = 'none';
+    if (canvas) canvas.style.display = 'block';
 
     if (scChartInstance) {
-      scChartInstance.destroy();
+      try { scChartInstance.destroy(); } catch (e) {}
       scChartInstance = null;
     }
 
@@ -4910,11 +4931,9 @@ function renderFourStepsAnalysis() {
     `);
     win.document.close();
   };
-// Эхний ээлжинд "📈 Нэгдсэн График" товчийг баталгаатай гаргах
+
   function showUnifiedChartButton() {
     if (!document.body) return;
-
-    // Зөвхөн Багшийн хэсэг нээлттэй үед харуулна (Сурагчийн дэлгэц дээр "Багшийн хэсэг" товч харагддаг)
     const isStudent = Array.from(document.querySelectorAll('button, a')).some(el =>
       (el.textContent || '').trim() === 'Багшийн хэсэг' && el.offsetParent !== null
     );
@@ -4922,7 +4941,6 @@ function renderFourStepsAnalysis() {
     const isGateOpen = gate && !gate.classList.contains('hidden') && gate.offsetParent !== null;
 
     let btn = document.getElementById('rcSimpleGreenChartBtn');
-
     if (isStudent || isGateOpen) {
       if (btn) btn.style.display = 'none';
       return;
@@ -4936,22 +4954,16 @@ function renderFourStepsAnalysis() {
       btn.onclick = function(e) {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof window.openStandaloneChartModal === 'function') {
-          window.openStandaloneChartModal();
-        } else {
-          const modal = document.getElementById('standaloneChartModal');
-          if (modal) modal.style.display = 'flex';
-        }
+        window.openStandaloneChartModal();
       };
       document.body.appendChild(btn);
     }
-// "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд тэгшхэн байрлуулна
+
     const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
       b.id !== 'rcSimpleGreenChartBtn' &&
       !b.closest('#standaloneChartModal') &&
       (b.textContent || '').includes('4 Алхамт анализ')
     );
-
     const conclusionBtn = Array.from(document.querySelectorAll('button')).find(b =>
       b.id !== 'rcSimpleGreenChartBtn' &&
       !b.closest('#standaloneChartModal') &&
@@ -4960,12 +4972,10 @@ function renderFourStepsAnalysis() {
 
     let topPos = '340px';
     let leftPos = '24px';
-
     if (step4Btn && conclusionBtn) {
       const r1 = step4Btn.getBoundingClientRect();
       const r2 = conclusionBtn.getBoundingClientRect();
       if (r1.height > 0 && r2.top > r1.bottom) {
-        // Хоёр товчны яг гол дунд нь тааруулна
         topPos = Math.round((r1.bottom + r2.top - r1.height) / 2) + 'px';
         leftPos = Math.round(r1.left) + 'px';
       }
@@ -5003,4 +5013,3 @@ function renderFourStepsAnalysis() {
 </script>
 </body>
 </html>
-   
