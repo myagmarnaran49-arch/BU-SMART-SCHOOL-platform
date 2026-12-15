@@ -5608,6 +5608,49 @@ async function generateCombinedRecommendation() {
   setInterval(placeTutorBtnAboveAiMentor, 1000);
 })();
 <script>
+    (function initStudentTutorModule() {
+  function placeTutorBtnAboveAiMentor() {
+    let btn = document.getElementById('btnOpenStudentTutor');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnOpenStudentTutor';
+      btn.type = 'button';
+      btn.textContent = '🎓 AI & Багшийн давтлага';
+      btn.onclick = function() {
+        const m = document.getElementById('studentTutorModal');
+        if (!m) return;
+        m.style.display = 'flex';
+        populateTutorStudents();
+        loadStudentTutorProfile();
+      };
+      document.body.appendChild(btn);
+    }
+
+    const aiMentorBtn = Array.from(document.querySelectorAll('button')).find(
+      b => b.id !== 'btnOpenStudentTutor' && (b.textContent.includes('AI Багшаас зөвлөгөө авах') || (b.getAttribute('onclick') || '').includes('toggleAiPanel'))
+    );
+
+    if (aiMentorBtn) {
+      const rect = aiMentorBtn.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const rightGap = Math.max(16, window.innerWidth - rect.right);
+        const bottomPos = Math.max(76, (window.innerHeight - rect.top) + 10);
+        btn.style.cssText = 'position:fixed; right:' + rightGap + 'px; bottom:' + bottomPos + 'px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
+        return;
+      }
+    }
+
+    btn.style.cssText = 'position:fixed; right:24px; bottom:84px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer; white-space:nowrap;';
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', placeTutorBtnAboveAiMentor);
+  } else {
+    placeTutorBtnAboveAiMentor();
+  }
+  window.addEventListener('resize', placeTutorBtnAboveAiMentor);
+  setInterval(placeTutorBtnAboveAiMentor, 1000);
+})();
 function getTutorRecords() {
   if (typeof getRecords === 'function') return getRecords();
   try {
