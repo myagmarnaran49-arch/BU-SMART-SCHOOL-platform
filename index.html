@@ -4909,17 +4909,37 @@ function renderFourStepsAnalysis() {
       };
       document.body.appendChild(btn);
     }
-
-    // "4 Алхамт анализ" товч олдвол яг доор нь, олдохгүй бол зүүн талын дунд хэсэгт тод байрлуулна
+// "4 Алхамт анализ" болон "Багшийн дүгнэлт" хоёрын яг дундах хоосон зайд тэгшхэн байрлуулна
     const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
       b.id !== 'rcSimpleGreenChartBtn' &&
       !b.closest('#standaloneChartModal') &&
-      (b.textContent || '').includes('4 Алхамт анализ') &&
-      b.offsetParent !== null
+      (b.textContent || '').includes('4 Алхамт анализ')
     );
 
-    const topPos = step4Btn ? Math.round(step4Btn.getBoundingClientRect().bottom + 12) + 'px' : '260px';
-    const leftPos = step4Btn ? Math.round(step4Btn.getBoundingClientRect().left) + 'px' : '24px';
+    const conclusionBtn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.id !== 'rcSimpleGreenChartBtn' &&
+      !b.closest('#standaloneChartModal') &&
+      (b.textContent || '').includes('Багшийн дүгнэлт')
+    );
+
+    let topPos = '340px';
+    let leftPos = '24px';
+
+    if (step4Btn && conclusionBtn) {
+      const r1 = step4Btn.getBoundingClientRect();
+      const r2 = conclusionBtn.getBoundingClientRect();
+      if (r1.height > 0 && r2.top > r1.bottom) {
+        // Хоёр товчны яг гол дунд нь тааруулна
+        topPos = Math.round((r1.bottom + r2.top - r1.height) / 2) + 'px';
+        leftPos = Math.round(r1.left) + 'px';
+      }
+    } else if (step4Btn) {
+      const r1 = step4Btn.getBoundingClientRect();
+      if (r1.height > 0) {
+        topPos = Math.round(r1.bottom + 14) + 'px';
+        leftPos = Math.round(r1.left) + 'px';
+      }
+    }
 
     btn.style.cssText = `
       position: fixed !important;
@@ -4947,3 +4967,4 @@ function renderFourStepsAnalysis() {
 </script>
 </body>
 </html>
+   
