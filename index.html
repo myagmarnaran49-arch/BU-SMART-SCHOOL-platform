@@ -4826,158 +4826,167 @@ function updateStandaloneChart() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН БҮРТГЭЛ БА ДҮНГ ШУУД ХАДГАЛАХ   -->
+<!-- FIREBASE REALTIME DATABASE: RC PLATFORM ШУУД СИНХРОНЧЛОЛ (V3)         -->
 <!-- ===================================================================== -->
 <script>
 (function() {
   const BASE_URL = 'https://smart-e2729-default-rtdb.firebaseio.com';
-  const STATE_URL = BASE_URL + '/shared_v2.json';
+  const DB_URL = BASE_URL + '/rc_platform_cloud_v3.json';
 
-  let lastPushedHash = '';
-  let isSyncingFromCloud = false;
+  // Эвдэрсэн 'setItem' түлхүүр байвал цэвэрлэнэ
+  try {
+    if (localStorage.getItem('setItem') !== null) {
+      localStorage.removeItem('setItem');
+    }
+  } catch (e) {}
 
-  function getSyncableLocalStorage() {
-    const out = {};
+  const nativeSetItem = Storage.prototype.setItem;
+  const TARGET_KEYS = [
+    'rc_platform_records_v3',
+    'rc_platform_records_v2',
+    'rc_platform_custom_passages_v3'
+  ];
+
+  let isPulling = false;
+  let lastSnapshot = '';
+
+  function readLocalPayload() {
+    const data = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k) continue;
-      const lower = k.toLowerCase();
-      // Нэвтэрсэн төлөв болон түр кэшийг алгасна
-      if (lower.includes('auth') || lower.includes('session') || lower.includes('role') || lower.includes('current_student') || lower.includes('currentstudent')) continue;
-      const raw = localStorage.getItem(k);
-      if (!raw) continue;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) || (parsed && typeof parsed === 'object')) {
-          out[k] = parsed;
+      if (TARGET_KEYS.includes(k) || k.startsWith('rc_platform_') || k.endsWith('_best')) {
+        if (k.includes('url') || k.includes('api') || k.includes('key')) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          data[k] = JSON.parse(raw);
+        } catch (e) {
+          data[k] = raw;
         }
-      } catch (e) {}
+      }
     }
-    return out;
+    return data;
   }
 
-  async function pushToCloud(force) {
-    if (isSyncingFromCloud) return;
-    const localObj = getSyncableLocalStorage();
-    const keys = Object.keys(localObj);
+  async function pushToFirebase(force) {
+    if (isPulling) return;
+    const localData = readLocalPayload();
+    const keys = Object.keys(localData);
     if (keys.length === 0) return;
 
-    const currentHash = JSON.stringify(localObj);
-    if (!force && currentHash === lastPushedHash) return;
+    const snap = JSON.stringify(localData);
+    if (!force && snap === lastSnapshot) return;
 
     try {
-      // 1. Эхлээд үүлэн дээрх одоогийн өгөгдлийг татаж нэгтгэнэ
-      const res = await fetch(STATE_URL + '?t=' + Date.now());
-      const cloudObj = (await res.json()) || {};
+      const res = await fetch(DB_URL + '?t=' + Date.now());
+      const cloudData = (await res.json()) || {};
 
-      let hasDiff = false;
+      let changed = false;
       keys.forEach(function(k) {
-        const locVal = localObj[k];
-        const cldVal = cloudObj[k];
+        const loc = localData[k];
+        const cld = cloudData[k];
 
-        if (Array.isArray(locVal)) {
-          const merged = Array.isArray(cldVal) ? cldVal.slice() : [];
-          const seen = new Set(merged.map(x => JSON.stringify(x)));
-          locVal.forEach(function(item) {
+        if (Array.isArray(loc)) {
+          const base = Array.isArray(cld) ? cld.slice() : [];
+          const seen = new Set(base.map(x => JSON.stringify(x)));
+          loc.forEach(function(item) {
             const s = JSON.stringify(item);
             if (!seen.has(s)) {
               seen.add(s);
-              merged.push(item);
-              hasDiff = true;
+              base.push(item);
+              changed = true;
             }
           });
-          cloudObj[k] = merged;
-        } else if (locVal && typeof locVal === 'object') {
-          if (!cldVal) {
-            cloudObj[k] = locVal;
-            hasDiff = true;
-          }
+          cloudData[k] = base;
+        } else if (loc && typeof loc === 'object') {
+          cloudData[k] = Object.assign({}, cld || {}, loc);
+          if (JSON.stringify(cloudData[k]) !== JSON.stringify(cld)) changed = true;
+        } else if (loc !== cld) {
+          cloudData[k] = loc;
+          changed = true;
         }
       });
 
-      if (hasDiff || force) {
-        const putRes = await fetch(STATE_URL, {
+      if (changed || force) {
+        const putRes = await fetch(DB_URL, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(cloudObj)
+          body: JSON.stringify(cloudData)
         });
         if (putRes.ok) {
-          lastPushedHash = JSON.stringify(getSyncableLocalStorage());
+          lastSnapshot = JSON.stringify(readLocalPayload());
         }
       }
-    } catch (e) {
-      console.error('Firebase push error:', e);
-    }
+    } catch (e) {}
   }
 
-  async function pullFromCloud() {
+  async function pullFromFirebase() {
     try {
-      const res = await fetch(STATE_URL + '?t=' + Date.now());
-      const cloudObj = await res.json();
-      if (!cloudObj || typeof cloudObj !== 'object') return;
+      const res = await fetch(DB_URL + '?t=' + Date.now());
+      const cloudData = await res.json();
+      if (!cloudData || typeof cloudData !== 'object') return;
 
-      let changedLocal = false;
-      isSyncingFromCloud = true;
+      let updated = false;
+      isPulling = true;
 
-      Object.keys(cloudObj).forEach(function(k) {
-        const cldVal = cloudObj[k];
-        if (!Array.isArray(cldVal)) return;
+      Object.keys(cloudData).forEach(function(k) {
+        const cld = cloudData[k];
+        if (Array.isArray(cld)) {
+          let loc = [];
+          try {
+            const raw = localStorage.getItem(k);
+            if (raw) loc = JSON.parse(raw);
+            if (!Array.isArray(loc)) loc = [];
+          } catch (e) { loc = []; }
 
-        let locArr = [];
-        try {
-          const raw = localStorage.getItem(k);
-          if (raw) locArr = JSON.parse(raw);
-          if (!Array.isArray(locArr)) locArr = [];
-        } catch (e) { locArr = []; }
+          const seen = new Set(loc.map(x => JSON.stringify(x)));
+          let added = 0;
+          cld.forEach(function(item) {
+            const s = JSON.stringify(item);
+            if (!seen.has(s)) {
+              seen.add(s);
+              loc.push(item);
+              added++;
+            }
+          });
 
-        const seen = new Set(locArr.map(x => JSON.stringify(x)));
-        let added = 0;
-        cldVal.forEach(function(item) {
-          const s = JSON.stringify(item);
-          if (!seen.has(s)) {
-            seen.add(s);
-            locArr.push(item);
-            added++;
+          if (added > 0) {
+            nativeSetItem.call(localStorage, k, JSON.stringify(loc));
+            updated = true;
           }
-        });
-
-        if (added > 0) {
-          localStorage.setItem(k, JSON.stringify(locArr));
-          changedLocal = true;
         }
       });
 
-      isSyncingFromCloud = false;
-      lastPushedHash = JSON.stringify(getSyncableLocalStorage());
+      isPulling = false;
+      lastSnapshot = JSON.stringify(readLocalPayload());
 
-      if (changedLocal) {
+      if (updated) {
         if (typeof renderAll === 'function') renderAll();
         if (typeof renderRecords === 'function') renderRecords();
-        if (typeof renderStudents === 'function') renderStudents();
+        if (typeof renderTeacherDashboard === 'function') renderTeacherDashboard();
         if (typeof updateStandaloneChart === 'function') updateStandaloneChart();
       }
     } catch (e) {
-      isSyncingFromCloud = false;
+      isPulling = false;
     }
   }
 
-  // Аливаа товч дарагдах эсвэл form илгээгдэх үед 0.5 сек дараа шууд шалгаж илгээнэ
-  document.addEventListener('click', function() {
-    setTimeout(function() { pushToCloud(false); }, 500);
-  }, true);
+  // Storage.prototype.setItem-ийг барьж авч, шинэ өгөгдөл хадгалагдмагц шууд илгээх
+  Storage.prototype.setItem = function(key, value) {
+    nativeSetItem.call(this, key, value);
+    if (this === localStorage && !isPulling) {
+      setTimeout(function() { pushToFirebase(false); }, 300);
+    }
+  };
 
-  document.addEventListener('submit', function() {
-    setTimeout(function() { pushToCloud(false); }, 500);
-  }, true);
-
-  // Эхлээд үүлнээс татаад, дараа нь өөрийн өгөгдлийг илгээнэ
-  pullFromCloud().then(function() {
-    pushToCloud(true);
+  // Хуудас ачаалмагц татаж + одоо байгаа бүх дүнг шууд илгээх
+  pullFromFirebase().then(function() {
+    pushToFirebase(true);
   });
 
-  // 2 сек тутамд локал өөрчлөлт илгээж, 4 сек тутамд үүлнээс татна
-  setInterval(function() { pushToCloud(false); }, 2000);
-  setInterval(pullFromCloud, 4000);
+  setInterval(function() { pushToFirebase(false); }, 2000);
+  setInterval(pullFromFirebase, 4000);
 })();
 </script>
 </body>
