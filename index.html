@@ -4679,7 +4679,7 @@ function renderFourStepsAnalysis() {
 
 // 9-р ангид хамаарах 4 үндсэн дасгал
   const GRADE_9_TASKS = [
-    'зүйр цэцэн үгс',
+    'зүйр цэцэн үг',
     'хөхөө өвөл',
     'хээр талын ганц улиас',
     'аавын хүү аашинд'
@@ -4691,15 +4691,31 @@ function renderFourStepsAnalysis() {
     return GRADE_9_TASKS.some(k => t.includes(k));
   }
 
-  function matchGradeValue(gRaw, gradeVal, titleHint) {
+  function isGrade9Student(r) {
+    if (!r || typeof r !== 'object') return false;
+    const raw = [
+      r.studentName, r.student, r.fullName, r.name, r.user,
+      r.studentClass, r.className, r.classGrade, r.grade, r.level
+    ].filter(Boolean).join(' ').toLowerCase();
+    return /(?:^|[\s(\[-])9\s*[а-яөүa-z]?(?:$|[\s)\]-]|-р)/.test(raw);
+  }
+
+  function matchGradeValue(gRaw, gradeVal, titleHint, recordObj) {
     if (!gradeVal || gradeVal === 'all') return true;
     const gStr = String(gRaw || '').trim().toLowerCase();
     const tStr = String(titleHint || '').trim().toLowerCase();
 
     if (gradeVal === '9') {
-      if (isGrade9TaskTitle(tStr)) return true;
-      if (tStr.includes('8-р анги') || gStr.includes('8')) return false;
-      return gStr.includes('9');
+      if (recordObj) {
+        if (isGrade9Student(recordObj)) return true;
+        if (isGrade9TaskTitle(tStr)) {
+          const sInfo = String(recordObj.studentName || recordObj.student || recordObj.studentClass || '').toLowerCase();
+          if (/(?:^|[\s(\[-])8\s*[а-яөүa-z]?(?:$|[\s)\]-]|-р)/.test(sInfo)) return false;
+          return true;
+        }
+        return false;
+      }
+      return isGrade9TaskTitle(tStr);
     }
 
     const combined = gStr + ' ' + tStr;
@@ -4737,7 +4753,7 @@ function renderFourStepsAnalysis() {
       const pid = String(r.passageId || '');
       const title = String(r.passageTitle || r.title || r.textTitle || idToTitle[pid] || '').trim();
       const rawGrade = r.grade ?? r.classGrade ?? r.level ?? r.studentClass ?? titleToGrade[title] ?? '';
-      return matchGradeValue(rawGrade, gradeVal, title);
+      return matchGradeValue(rawGrade, gradeVal, title, r);
     });
 
     if (!ignoreTask && taskVal !== '__ALL__') {
@@ -4757,18 +4773,18 @@ function renderFourStepsAnalysis() {
     if (!taskSel) return;
     const prev = taskSel.value;
 
-    let filteredP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title));
+    let filteredP = getAllPassagesList().filter(p => matchGradeValue(p.grade, gradeVal, p.title, null));
 
     if (gradeVal === '9') {
       const mustHave = [
-        'Зүйр цэцэн үгс',
+        'Зүйр цэцэн үгсийн уран яруу утга',
         'Хөхөө өвөл',
         'Хээр талын ганц улиас',
         'Аавын хүү аашинд'
       ];
       mustHave.forEach(m => {
-        const ml = m.toLowerCase();
-        if (!filteredP.some(p => p.title.toLowerCase().includes(ml))) {
+        const key = m.slice(0, 12).toLowerCase();
+        if (!filteredP.some(p => p.title.toLowerCase().includes(key))) {
           filteredP.push({ id: m, title: m, grade: '9' });
         }
       });
