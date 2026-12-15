@@ -4990,5 +4990,138 @@ function renderFourStepsAnalysis() {
   setInterval(buildTopAnalysisToolbar, 700);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН АНАЛИЗ БА ТАЙЛАНГИЙН 4 ТОВЧИЙГ ДЭЭД ЭГНЭЭНД ЗЭРЭГЦҮҮЛЭХ      -->
+<!-- ===================================================================== -->
+<style id="rcCleanTopAnalysisStyle">
+  body.bu-is-student #rcUnifiedTopAnalysisBar,
+  body.bu-is-student #btnOpenStandaloneChart,
+  body.bu-is-student #btnOpenTeacherNote,
+  body.bu-is-student #floatingMonthlyAnalysisBtn,
+  body.bu-is-student .bu-teacher-analysis-banner {
+    display: none !important;
+  }
+
+  #btnOpenStandaloneChart,
+  #btnOpenTeacherNote,
+  #floatingMonthlyAnalysisBtn {
+    display: none !important;
+  }
+
+  #rcUnifiedTopAnalysisBar button {
+    display: inline-flex !important;
+    position: static !important;
+  }
+</style>
+
+<script>
+(function() {
+  function isStudentModeNow() {
+    const gate = document.getElementById('authGateView');
+    if (gate && !gate.classList.contains('hidden') && gate.offsetParent !== null) return true;
+
+    const btns = document.querySelectorAll('button, a');
+    for (let i = 0; i < btns.length; i++) {
+      const txt = (btns[i].textContent || '').trim();
+      if (txt === 'Багшийн хэсэг' && btns[i].offsetParent !== null) return true;
+    }
+    return false;
+  }
+
+  function syncTopAnalysisToolbar() {
+    if (!document.body) return;
+
+    if (isStudentModeNow()) {
+      document.body.classList.add('bu-is-student');
+      return;
+    }
+    document.body.classList.remove('bu-is-student');
+
+    const hostSection = Array.from(document.querySelectorAll('div, section, header')).find(el =>
+      !el.closest('#rcUnifiedTopAnalysisBar') &&
+      (el.textContent || '').includes('Багшийн анализ ба тайлан') &&
+      el.offsetHeight > 25 && el.offsetHeight < 240
+    );
+
+    if (!hostSection) return;
+
+    const allBtns = Array.from(document.querySelectorAll('button')).filter(b =>
+      !b.closest('#standaloneChartModal') && !b.closest('#rcUnifiedTopAnalysisBar')
+    );
+    const origStep4 = allBtns.find(b => (b.textContent || '').includes('4 Алхамт анализ'));
+    const origConclusion = allBtns.find(b => (b.textContent || '').includes('Багшийн дүгнэлт'));
+    const origMonthlyAI = allBtns.find(b => (b.textContent || '').includes('Сарын эцсийн AI Анализ'));
+
+    hostSection.querySelectorAll('button').forEach(b => {
+      if (!b.closest('#rcUnifiedTopAnalysisBar')) {
+        b.style.display = 'none';
+      }
+    });
+
+    let bar = document.getElementById('rcUnifiedTopAnalysisBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'rcUnifiedTopAnalysisBar';
+      bar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:flex-end;';
+
+      function makePill(id, label, gradient, shadow, onClickFn) {
+        const b = document.createElement('button');
+        b.id = id;
+        b.type = 'button';
+        b.innerHTML = label;
+        b.style.cssText = `
+          padding: 10px 18px;
+          border-radius: 9999px;
+          border: none;
+          background: ${gradient};
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 13px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          box-shadow: ${shadow};
+        `;
+        b.onclick = onClickFn;
+        return b;
+      }
+
+      bar.appendChild(makePill('rcCleanBtnStep4', '🧩 4 Алхамт анализ', 'linear-gradient(135deg, #8b5cf6, #7c3aed)', '0 4px 12px rgba(124, 58, 237, 0.25)', () => {
+        if (origStep4) origStep4.click();
+      }));
+
+      bar.appendChild(makePill('rcCleanBtnChart', '📈 Нэгдсэн График', 'linear-gradient(135deg, #10b981, #059669)', '0 4px 12px rgba(5, 150, 105, 0.25)', () => {
+        if (typeof window.openStandaloneChartModal === 'function') {
+          window.openStandaloneChartModal();
+        } else {
+          const m = document.getElementById('standaloneChartModal');
+          if (m) m.style.display = 'flex';
+        }
+      }));
+
+      bar.appendChild(makePill('rcCleanBtnConclusion', '✍️ Багшийн дүгнэлт', 'linear-gradient(135deg, #f97316, #ea580c)', '0 4px 12px rgba(234, 88, 12, 0.25)', () => {
+        if (origConclusion) origConclusion.click();
+      }));
+
+      bar.appendChild(makePill('rcCleanBtnMonthlyAI', '📊 Сарын эцсийн AI Анализ', 'linear-gradient(135deg, #6366f1, #4f46e5)', '0 4px 12px rgba(79, 70, 229, 0.25)', () => {
+        if (origMonthlyAI) origMonthlyAI.click();
+      }));
+    }
+
+    if (bar.parentElement !== hostSection) {
+      hostSection.style.display = 'flex';
+      hostSection.style.flexWrap = 'wrap';
+      hostSection.style.alignItems = 'center';
+      hostSection.style.justifyContent = 'space-between';
+      hostSection.style.gap = '12px';
+      hostSection.appendChild(bar);
+    }
+  }
+
+  syncTopAnalysisToolbar();
+  setInterval(syncTopAnalysisToolbar, 600);
+})();
+</script>
 </body>
 </html>
