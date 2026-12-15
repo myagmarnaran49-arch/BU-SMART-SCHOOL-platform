@@ -4484,7 +4484,7 @@ function renderFourStepsAnalysis() {
 })();
 </script>
   <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ ("БАГШИЙН АНАЛИЗ БА ТАЙЛАН" МӨРӨНД)    -->
+<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (ДЭЭД ТАЙЛАНГИЙН МӨРӨНД - БҮРЭН КОД)   -->
 <!-- ===================================================================== -->
 <div id="standaloneChartModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -4875,10 +4875,12 @@ function renderFourStepsAnalysis() {
     win.document.close();
   };
 
-  function placeChartButtonInAnalysisBar() {
+  // "Багшийн анализ ба тайлан" мөрөнд "4 Алхамт анализ"-ын яг ард "📈 Нэгдсэн График" товч оруулах
+  function insertChartPillInline() {
     if (!document.body) return;
 
-    ['rcOpenChartFallbackBtn', 'btnOpenStandaloneChart', 'rcTopReportChartBtn', 'rcPillStandaloneChartBtn', 'rcTeacherReportChartBtn'].forEach(id => {
+    // Хуучин хөвдөг товч үлдсэн бол устгана
+    ['rcOpenChartFallbackBtn', 'btnOpenStandaloneChart', 'rcMiddleGreenChartBtn', 'rcPillStandaloneChartBtn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.remove();
     });
@@ -4889,10 +4891,10 @@ function renderFourStepsAnalysis() {
     );
 
     if (!step4Btn || !step4Btn.parentElement) return;
-    if (document.getElementById('rcAnalysisBarChartBtn')) return;
+    if (document.getElementById('rcInlineAnalysisChartBtn')) return;
 
     const btn = document.createElement('button');
-    btn.id = 'rcAnalysisBarChartBtn';
+    btn.id = 'rcInlineAnalysisChartBtn';
     btn.type = 'button';
     btn.className = step4Btn.className;
     btn.style.cssText = 'background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: none; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 9999px; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);';
@@ -4902,8 +4904,8 @@ function renderFourStepsAnalysis() {
     step4Btn.parentElement.insertBefore(btn, step4Btn.nextSibling);
   }
 
-  placeChartButtonInAnalysisBar();
-  setInterval(placeChartButtonInAnalysisBar, 800);
+  insertChartPillInline();
+  setInterval(insertChartPillInline, 700);
 })();
 </script>
 </body>
