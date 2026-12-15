@@ -5563,30 +5563,45 @@ async function generateCombinedRecommendation() {
 
 <script>
 (function initStudentTutorModule() {
-  // Дэлгэцийн зүүн доод буланд "🎓 AI & Багшийн давтлага" товчийг эх код эвдэхгүйгээр нэмнэ
-  function ensureTutorFloatingBtn() {
-    if (document.getElementById('btnOpenStudentTutor')) return;
-    const btn = document.createElement('button');
-    btn.id = 'btnOpenStudentTutor';
-    btn.type = 'button';
-    btn.textContent = '🎓 AI & Багшийн давтлага';
-    btn.style.cssText = 'position:fixed; bottom:274px; left:24px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer;';
-    btn.onclick = function() {
-      const m = document.getElementById('studentTutorModal');
-      if (!m) return;
-      m.style.display = 'flex';
-      populateTutorStudents();
-      loadStudentTutorProfile();
-    };
-    document.body.appendChild(btn);
+  function placeTutorBtnAboveAiMentor() {
+    let btn = document.getElementById('btnOpenStudentTutor');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btnOpenStudentTutor';
+      btn.type = 'button';
+      btn.textContent = '🎓 AI & Багшийн давтлага';
+      btn.onclick = function() {
+        const m = document.getElementById('studentTutorModal');
+        if (!m) return;
+        m.style.display = 'flex';
+        populateTutorStudents();
+        loadStudentTutorProfile();
+      };
+    }
+
+    // "Хиймэл оюуны зөвлөгөө" (aiMentorPanel / aiMentorWidget) хэсгийг олно
+    const aiPanel = document.getElementById('aiMentorPanel');
+    const aiContainer = aiPanel ? aiPanel.parentElement : null;
+
+    if (aiContainer && aiContainer.parentElement) {
+      // Хэрэв одоогийн байршил нь aiContainer-ийн яг өмнө биш бол шилжүүлнэ
+      if (btn.nextElementSibling !== aiContainer) {
+        btn.style.cssText = 'display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-bottom:10px; padding:11px 18px; border-radius:16px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 6px 16px rgba(5,150,105,0.28); border:none; cursor:pointer;';
+        aiContainer.parentElement.insertBefore(btn, aiContainer);
+      }
+    } else if (!btn.parentElement) {
+      // Хэрэв aiMentorPanel хараахан харагдаагүй үед баруун доод буланд цэвэрхэн байрлуулна
+      btn.style.cssText = 'position:fixed; bottom:84px; right:24px; z-index:99990; padding:11px 18px; border-radius:9999px; background:linear-gradient(to right, #059669, #0d9488); color:#ffffff; font-weight:800; font-size:13px; box-shadow:0 8px 20px rgba(5,150,105,0.35); border:none; cursor:pointer;';
+      document.body.appendChild(btn);
+    }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureTutorFloatingBtn);
+    document.addEventListener('DOMContentLoaded', placeTutorBtnAboveAiMentor);
   } else {
-    ensureTutorFloatingBtn();
+    placeTutorBtnAboveAiMentor();
   }
-  setInterval(ensureTutorFloatingBtn, 1500);
+  setInterval(placeTutorBtnAboveAiMentor, 1000);
 })();
 
 function getTutorRecords() {
