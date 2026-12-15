@@ -4484,7 +4484,7 @@ function renderFourStepsAnalysis() {
 })();
 </script>
   <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (100% ШИНЭЧЛЭГДСЭН ХУВИЛБАР)            -->
+<!-- СУРАГЧДЫН НЭГДСЭН ГРАФИК АНАЛИЗ (ДАВХАРДАЛГҮЙ ГАНЦ ХУВЬ КОД)           -->
 <!-- ===================================================================== -->
 <div id="standaloneChartModal" style="display:none;" class="fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4 no-print">
   <div class="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
@@ -4618,7 +4618,6 @@ function renderFourStepsAnalysis() {
     return list;
   }
 
-  // Аливаа бичлэгээс сурагчийн нэрийг ямар ч түлхүүрээр хадгалсан байсан шууд олно
   function extractStudentName(r) {
     if (!r || typeof r !== 'object') return 'Нэргүй';
     const knownKeys = [
@@ -4633,7 +4632,6 @@ function renderFourStepsAnalysis() {
         if (typeof sub === 'string' && sub.trim()) return sub.trim();
       }
     }
-    // Дээрх түлхүүрүүдэд байхгүй бол бичлэгийн дурын богино текст талбарыг (эхийн нэр, анги, огнооноос бусад) авна
     const ignoreKeys = new Set(['id', 'passageid', 'passagetitle', 'title', 'texttitle', 'grade', 'level', 'classgrade', 'studentclass', 'date', 'timestamp', 'createdat', 'time', 'mode', 'type']);
     for (const k of Object.keys(r)) {
       if (ignoreKeys.has(k.toLowerCase())) continue;
@@ -4648,7 +4646,6 @@ function renderFourStepsAnalysis() {
     return 'Нэргүй';
   }
 
-  // Ойлголтын хувийг ямар ч хэлбэрээр (pct, score, correct/total, эсвэл 0..100 тоо) алдаагүй уншина
   function extractPct(r) {
     if (!r || typeof r !== 'object') return 0;
     const c = parseFloat(r.correct ?? r.correctCount ?? r.right ?? r.hits ?? r.correctAnswers);
