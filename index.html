@@ -4874,125 +4874,41 @@ function renderFourStepsAnalysis() {
     `);
     win.document.close();
   };
-
- // Хуучин зүүн доод буланд анивчиж гарч ирдэг хөвдөг товчнуудыг CSS-ээр бүрмөсөн нууна
-  if (!document.getElementById('rcCleanTopBarCss')) {
-    const st = document.createElement('style');
-    st.id = 'rcCleanTopBarCss';
-    st.textContent = `
-      body > button[style*="fixed"],
-      body > div[style*="fixed"] > button,
-      #btnOpenStandaloneChart,
-      #btnOpenTeacherNote,
-      #floatingMonthlyAnalysisBtn {
-        display: none !important;
-        visibility: hidden !important;
-        pointer-events: none !important;
-      }
-      #rcUnifiedTopAnalysisBar button {
-        display: inline-flex !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        position: static !important;
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  // "📊 Багшийн анализ ба тайлан" мөрөн дээр 4 товчийг нэг эгнээнд, ямар ч анивчилтгүй байрлуулах
-  function renderCleanTopAnalysisBar() {
+// Аль хэдийн байгаа "4 Алхамт анализ" товчны яг ард "📈 Нэгдсэн График" товчийг шууд залгаж оруулах
+  function attachGreenChartButton() {
     if (!document.body) return;
 
-    const allBtns = Array.from(document.querySelectorAll('button')).filter(b =>
-      !b.closest('#standaloneChartModal') && !b.closest('#rcUnifiedTopAnalysisBar')
+    // Хэрэв зөв байрлалдаа орсон бол дахин оролдохгүй (анивчихгүй)
+    if (document.getElementById('rcSimpleGreenChartBtn')) return;
+
+    const step4Btn = Array.from(document.querySelectorAll('button')).find(b =>
+      !b.closest('#standaloneChartModal') &&
+      (b.textContent || '').includes('4 Алхамт анализ')
     );
 
-    const origStep4 = allBtns.find(b => (b.textContent || '').includes('4 Алхамт анализ'));
-    const origConclusion = allBtns.find(b => (b.textContent || '').includes('Багшийн дүгнэлт'));
-    const origMonthlyAI = allBtns.find(b => (b.textContent || '').includes('Сарын эцсийн AI Анализ'));
+    if (!step4Btn || !step4Btn.parentElement) return;
 
-    // Багшийн хуудас нээгдээгүй бол самбарыг нууна
-    if (!origStep4 && !origConclusion && !origMonthlyAI) {
-      const existing = document.getElementById('rcUnifiedTopAnalysisBar');
-      if (existing) existing.remove();
-      return;
-    }
+    const btn = document.createElement('button');
+    btn.id = 'rcSimpleGreenChartBtn';
+    btn.type = 'button';
+    btn.className = step4Btn.className;
+    btn.innerHTML = '📈 Нэгдсэн График';
+    btn.style.cssText = 'background: linear-gradient(135deg, #10b981, #059669) !important; color: #ffffff !important; border: none !important; font-weight: 800 !important; padding: 10px 18px !important; border-radius: 9999px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; cursor: pointer !important; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25) !important; position: static !important; margin: 0 !important;';
+    btn.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.openStandaloneChartModal();
+    };
 
-    // Дээд талын "Багшийн анализ ба тайлан" хайрцгийг олно
-    let hostSection = Array.from(document.querySelectorAll('div, section, header')).find(el =>
-      !el.closest('#rcUnifiedTopAnalysisBar') &&
-      (el.textContent || '').includes('Багшийн анализ ба тайлан') &&
-      el.offsetHeight > 25 && el.offsetHeight < 250
-    );
-
-    if (!hostSection) return;
-
-    // Тэр хайрцаг доторх хуучин товчнуудыг нууна (давхардахгүйн тулд)
-    hostSection.querySelectorAll('button').forEach(b => {
-      if (!b.closest('#rcUnifiedTopAnalysisBar')) {
-        b.style.display = 'none';
-      }
-    });
-
-    let bar = document.getElementById('rcUnifiedTopAnalysisBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'rcUnifiedTopAnalysisBar';
-      bar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:flex-end;';
-
-      function createPill(id, label, gradient, shadow, clickHandler) {
-        const b = document.createElement('button');
-        b.id = id;
-        b.type = 'button';
-        b.innerHTML = label;
-        b.style.cssText = `
-          padding: 10px 18px;
-          border-radius: 9999px;
-          border: none;
-          background: ${gradient};
-          color: #ffffff;
-          font-weight: 800;
-          font-size: 13px;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          cursor: pointer;
-          box-shadow: ${shadow};
-        `;
-        b.onclick = clickHandler;
-        return b;
-      }
-
-      bar.appendChild(createPill('rcCleanBtnStep4', '🧩 4 Алхамт анализ', 'linear-gradient(135deg, #8b5cf6, #7c3aed)', '0 4px 12px rgba(124, 58, 237, 0.25)', () => {
-        if (origStep4) origStep4.click();
-      }));
-
-      bar.appendChild(createPill('rcCleanBtnChart', '📈 Нэгдсэн График', 'linear-gradient(135deg, #10b981, #059669)', '0 4px 12px rgba(5, 150, 105, 0.25)', () => {
-        window.openStandaloneChartModal();
-      }));
-
-      bar.appendChild(createPill('rcCleanBtnConclusion', '✍️ Багшийн дүгнэлт', 'linear-gradient(135deg, #f97316, #ea580c)', '0 4px 12px rgba(234, 88, 12, 0.25)', () => {
-        if (origConclusion) origConclusion.click();
-      }));
-
-      bar.appendChild(createPill('rcCleanBtnMonthlyAI', '📊 Сарын эцсийн AI Анализ', 'linear-gradient(135deg, #6366f1, #4f46e5)', '0 4px 12px rgba(79, 70, 229, 0.25)', () => {
-        if (origMonthlyAI) origMonthlyAI.click();
-      }));
-    }
-
-    if (bar.parentElement !== hostSection) {
-      hostSection.style.display = 'flex';
-      hostSection.style.flexWrap = 'wrap';
-      hostSection.style.alignItems = 'center';
-      hostSection.style.justifyContent = 'space-between';
-      hostSection.style.gap = '12px';
-      hostSection.appendChild(bar);
-    }
+    // "4 Алхамт анализ"-ын яг ард ("Багшийн дүгнэлт"-ийн өмнө) оруулна
+    step4Btn.parentElement.insertBefore(btn, step4Btn.nextSibling);
   }
 
-  renderCleanTopAnalysisBar();
-  setInterval(renderCleanTopAnalysisBar, 600);
+  attachGreenChartButton();
+  setInterval(attachGreenChartButton, 1000);
 })();
 </script>
 </body>
 </html>
+ 
+
