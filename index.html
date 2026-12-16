@@ -6125,5 +6125,63 @@ async function checkAiTutorPractice() {
   setInterval(applyOneAttemptLock, 600);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- BANNER / HEADER ХЭСГИЙН ХАР ӨНГИЙГ ГЭГЭЭЛЭГ ӨНГӨӨР СОЛИХ              -->
+<!-- ===================================================================== -->
+<script>
+(function applyLightBannerTheme() {
+  function styleHeaderBanner() {
+    // Хуудасны дээд хэсэгт байрлах header / banner блокуудыг олно
+    const candidates = document.querySelectorAll('header, nav, .banner, #banner, #heroBanner, body > div:first-of-type, main > div:first-of-type');
+    
+    candidates.forEach(el => {
+      if (el.closest('#studentTutorModal')) return;
+      const rect = el.getBoundingClientRect();
+      // Дэлгэцийн дээд хэсэгт байрлах өргөн баннер мөн эсэхийг шалгана
+      if (rect.top > 180 || rect.width < window.innerWidth * 0.6 || rect.height < 45) return;
+
+      const cls = el.className || '';
+      const bg = window.getComputedStyle(el).backgroundColor || '';
+      const isDark = /bg-(slate|gray|zinc|neutral|stone)-(800|900|950)|bg-black|from-(slate|gray|indigo)-(800|900|950)/.test(cls) ||
+                     bg.includes('15, 23, 42') || bg.includes('17, 24, 39') || bg.includes('0, 0, 0') || bg.includes('30, 41, 59');
+
+      if (isDark) {
+        // 1. Хар дэвсгэрийг гэгээлэг тэнгэрийн цэнхэр-номин градиентээр солино
+        el.style.background = 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #eef2ff 100%)';
+        el.style.color = '#0f172a';
+        el.style.borderBottom = '1px solid #bae6fd';
+        el.style.boxShadow = '0 4px 20px rgba(14, 165, 233, 0.08)';
+
+        // 2. Доторх цагаан болон бүдэг саарал текстүүдийг тод хар хөх болгоно
+        el.querySelectorAll('h1, h2, h3, p, span, div, a, label').forEach(txtEl => {
+          if (txtEl.closest('button')) return;
+          const tCls = txtEl.className || '';
+          if (/text-white|text-slate-(100|200|300)|text-gray-(100|200|300)/.test(tCls)) {
+            txtEl.style.color = '#0f172a';
+          }
+          if (/text-slate-400|text-gray-400/.test(tCls)) {
+            txtEl.style.color = '#334155';
+          }
+        });
+
+        // 3. Доторх бүдэг хүрээтэй хайрцагнуудыг (badge/card) цагаан гэгээлэг болгоно
+        el.querySelectorAll('div, span').forEach(box => {
+          if (box.closest('button')) return;
+          const bCls = box.className || '';
+          if (/bg-white\/|bg-slate-800|bg-slate-900/.test(bCls)) {
+            box.style.backgroundColor = 'rgba(255, 255, 255, 0.85)';
+            box.style.borderColor = '#bae6fd';
+            box.style.color = '#0369a1';
+          }
+        });
+      }
+    });
+  }
+
+  styleHeaderBanner();
+  window.addEventListener('load', styleHeaderBanner);
+  setTimeout(styleHeaderBanner, 500);
+})();
+</script>
 </body>
 </html>
