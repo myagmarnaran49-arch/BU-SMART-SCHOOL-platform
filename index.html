@@ -5720,26 +5720,72 @@ function loadStudentTutorProfile() {
 }
 
 async function callTutorGemini(promptText) {
-  var apiKey = localStorage.getItem('bu_gemini_api_key') || '';
+  var apiKey =
+    localStorage.getItem('bu_gemini_api_key') ||
+    localStorage.getItem('gemini_api_key') ||
+    localStorage.getItem('GEMINI_API_KEY') ||
+    '';
+
   if (!apiKey) {
-    var entered = prompt('Google Gemini API түлхүүрээ оруулна уу:');
+    for (var k = 0; k < localStorage.length; k++) {
+      var keyName = localStorage.key(k) || '';
+      var val = localStorage.getItem(keyName) || '';
+      if (val.indexOf('AIza') === 0 && val.length > 30) {
+        apiKey = val.trim();
+        break;
+      }
+    }
+  }
+
+  if (!apiKey) {
+    var entered = prompt('Google Gemini API түлхүүрээ оруулна уу (AIza...):');
     if (!entered || !entered.trim()) return null;
     apiKey = entered.trim();
     localStorage.setItem('bu_gemini_api_key', apiKey);
   }
-  var models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+
+  var models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  var lastError = '';
+
   for (var i = 0; i < models.length; i++) {
-    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-    });
-    var data = await res.json();
-    if (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
-      return data.candidates[0].content.parts[0].text;
+    try {
+      var res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+          models[i] +
+          ':generateContent?key=' +
+          encodeURIComponent(apiKey),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }]
+          })
+        }
+      );
+      var data = await res.json();
+      if (
+        data &&
+        data.candidates &&
+        data.candidates[0] &&
+        data.candidates[0].content &&
+        data.candidates[0].content.parts[0].text
+      ) {
+        return data.candidates[0].content.parts[0].text;
+      }
+      if (data && data.error && data.error.message) {
+        lastError = data.error.message;
+      }
+    } catch (err) {
+      lastError = err.message;
     }
   }
-  throw new Error('AI хариу өгсөнгүй. API түлхүүрээ шалгана уу.');
+
+  // Хэрэв түлхүүр хүчингүй бол устгаад дараагийн удаа шинээр оруулах боломж олгоно
+  if (lastError.toLowerCase().indexOf('api key') !== -1 || lastError.toLowerCase().indexOf('not valid') !== -1) {
+    localStorage.removeItem('bu_gemini_api_key');
+  }
+
+  throw new Error('AI хариу өгсөнгүй. API түлхүүрээ шалгана уу. (' + lastError + ')');
 }
 
 async function generateAiTutorLesson() {
