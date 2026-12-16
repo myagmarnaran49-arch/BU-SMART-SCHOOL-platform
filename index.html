@@ -6195,55 +6195,74 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
-   <!-- ===================================================================== -->
-<!-- АНГИЙН УРАМШУУЛЛЫН САМБАРЫГ БУЦААЖ ЯГ БАЙРАНД НЬ АВААЧИХ              -->
+  <!-- ===================================================================== -->
+<!-- АЛГА БОЛСОН МЭНДЧИЛГЭЭНИЙ ХЭСГИЙГ СЭРГЭЭЖ, ЦАЙВАР ЦЭНХЭР БОЛГОХ       -->
 <!-- ===================================================================== -->
 <script>
-(function forceLeaderboardBelowTeacher() {
-  function findOuterCardByText(searchText) {
-    const all = Array.from(document.querySelectorAll('div, section'));
-    // Тухайн текстийг агуулсан, гэхдээ нөгөө самбарыг агуулаагүй хамгийн том картыг олно
-    const otherText = searchText === 'Ангийн Урамшууллын Самбар'
-      ? 'Багшийн удирдлагын самбар'
-      : 'Ангийн Урамшууллын Самбар';
-
-    const matches = all.filter(el => {
-      if (el.closest('#studentTutorModal')) return false;
+(function rescueAndColorHeroBanner() {
+  function rescue() {
+    // 1. Санамсаргүй нуугдсан (display:none болсон) эхний товчнууд болон баннерыг ил гаргана
+    document.querySelectorAll('button, section, div').forEach(el => {
+      if (el.closest('#studentTutorModal')) return;
       const txt = el.textContent || '';
-      return txt.includes(searchText) && !txt.includes(otherText) && el.offsetHeight > 100;
+      if (txt.includes('Сайн байна уу') || txt.includes('шатлалтай хөтөлбөр') || txt.includes('хөгжөөнт тоглоом')) {
+        if (el.style.display === 'none') {
+          el.style.display = '';
+        }
+        el.classList.remove('hidden');
+      }
     });
 
-    // Хамгийн гадна талын (өндөр/өргөн нь том) картыг буцаана
-    matches.sort((a, b) => (b.offsetWidth * b.offsetHeight) - (a.offsetWidth * a.offsetHeight));
-    return matches[0] || null;
-  }
+    // 2. "Сайн байна уу" эсвэл "хөгжөөнт тоглоом" гэсэн хэсгийн үндсэн картыг олно
+    const targetTextEl = Array.from(document.querySelectorAll('h1, h2, h3, button')).find(
+      el => !el.closest('#studentTutorModal') && ((el.textContent || '').includes('Сайн байна уу') || (el.textContent || '').includes('3-р ангийн хөгжөөнт тоглоом'))
+    );
 
-  function fixOrder() {
-    const lbCard = findOuterCardByText('Ангийн Урамшууллын Самбар');
-    const teacherCard = findOuterCardByText('Багшийн удирдлагын самбар');
+    if (targetTextEl) {
+      let card = targetTextEl.parentElement;
+      while (card && card !== document.body && card !== document.documentElement) {
+        const t = card.textContent || '';
+        if (t.includes('шатлалтай хөтөлбөр') && t.includes('хөгжөөнт тоглоом')) {
+          if (card.offsetHeight > 80 && card.offsetHeight < 650) {
+            card.style.setProperty('display', 'block', 'important');
+            card.style.setProperty('visibility', 'visible', 'important');
+            card.style.setProperty('opacity', '1', 'important');
+            card.style.setProperty('background', 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #dbeafe 100%)', 'important');
+            card.style.setProperty('border', '1.5px solid #7dd3fc', 'important');
+            card.style.setProperty('border-radius', '24px', 'important');
+            card.style.setProperty('color', '#0f172a', 'important');
 
-    if (!lbCard || !teacherCard) return;
+            // Текстүүдийг тод хар хөх болгох
+            card.querySelectorAll('h1, h2, h3, p, span, div').forEach(node => {
+              if (node.closest('button')) return;
+              if ((node.textContent || '').includes('шатлалтай хөтөлбөр') && node.children.length <= 2) {
+                node.style.setProperty('background', '#ffffff', 'important');
+                node.style.setProperty('color', '#0369a1', 'important');
+                node.style.setProperty('border', '1px solid #7dd3fc', 'important');
+              } else {
+                node.style.setProperty('color', '#0f172a', 'important');
+              }
+            });
 
-    // Дэлгэц дээрх бодит Y координат (аль нь дээр байгааг)-ыг шалгана
-    const lbRect = lbCard.getBoundingClientRect();
-    const teacherRect = teacherCard.getBoundingClientRect();
-
-    // Хэрэв Урамшууллын самбар нь Багшийн удирдлагын самбарын ДЭЭР байвал:
-    if (lbRect.top < teacherRect.top && lbRect.height > 0 && teacherRect.height > 0) {
-      // 1. Хэрэв багшийн хэсэг рүү санамсаргүй орсон бол Багшийн самбарын яг доор шилжүүлнэ
-      if (teacherCard.parentElement) {
-        if (teacherCard.nextSibling) {
-          teacherCard.parentElement.insertBefore(lbCard, teacherCard.nextSibling);
-        } else {
-          teacherCard.parentElement.appendChild(lbCard);
+            // "Багшийн шинэ эхүүдийг шинэчлэх" товчийг цагаан болгох
+            card.querySelectorAll('button').forEach(btn => {
+              if ((btn.textContent || '').includes('Багшийн шинэ эхүүдийг шинэчлэх')) {
+                btn.style.setProperty('background', '#ffffff', 'important');
+                btn.style.setProperty('color', '#0369a1', 'important');
+                btn.style.setProperty('border', '1px solid #7dd3fc', 'important');
+              }
+            });
+            break;
+          }
         }
+        card = card.parentElement;
       }
     }
   }
 
-  fixOrder();
-  window.addEventListener('load', fixOrder);
-  setInterval(fixOrder, 500);
+  rescue();
+  window.addEventListener('load', rescue);
+  setTimeout(rescue, 300);
 })();
 </script>
 </body>
