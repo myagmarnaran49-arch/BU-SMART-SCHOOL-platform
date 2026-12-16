@@ -6265,5 +6265,59 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН САМБАР ДЭЭР ДАВХАЦСАН СУРАГЧИЙН УРАМШУУЛЛЫН САМБАРЫГ НУУХ     -->
+<!-- ===================================================================== -->
+<script>
+(function hideStudentLeaderboardOnTeacherView() {
+  function syncLeaderboardVisibility() {
+    // 1. Багшийн удирдлагын самбар дэлгэц дээр ил харагдаж байгаа эсэхийг шалгана
+    const teacherPanel = Array.from(document.querySelectorAll('div, section')).find(el => {
+      if (el.closest('#studentTutorModal')) return false;
+      const txt = el.textContent || '';
+      return txt.includes('Багшийн удирдлагын самбар') &&
+             txt.includes('Сурагчдын Гүйцэтгэл') &&
+             el.offsetParent !== null &&
+             el.offsetHeight > 50;
+    });
+
+    // 2. Сурагчийн "Ангийн Урамшууллын Самбар (Шилдэг Уншигчид)" картыг олно
+    const studentLbHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(
+      el => !el.closest('#studentTutorModal') &&
+            (el.textContent || '').includes('Ангийн Урамшууллын Самбар') &&
+            el.children.length <= 3
+    );
+
+    if (!studentLbHeading) return;
+
+    // Түүнийг агуулж буй гаднах дугуй булантай картыг олно
+    let studentLbCard = studentLbHeading.parentElement;
+    while (studentLbCard && studentLbCard !== document.body) {
+      const txt = studentLbCard.textContent || '';
+      if (
+        txt.includes('Таны байр:') &&
+        !txt.includes('Багшийн удирдлагын самбар') &&
+        !txt.includes('хөгжөөнт тоглоом')
+      ) {
+        break;
+      }
+      studentLbCard = studentLbCard.parentElement;
+    }
+
+    if (!studentLbCard || studentLbCard === document.body) return;
+
+    // Багшийн самбар нээлттэй бол сурагчийн урамшууллын самбарыг нууна, сурагчийнх дээр бол харуулна
+    if (teacherPanel) {
+      studentLbCard.style.setProperty('display', 'none', 'important');
+    } else {
+      studentLbCard.style.removeProperty('display');
+    }
+  }
+
+  syncLeaderboardVisibility();
+  window.addEventListener('load', syncLeaderboardVisibility);
+  setInterval(syncLeaderboardVisibility, 400);
+})();
+</script>
 </body>
 </html>
