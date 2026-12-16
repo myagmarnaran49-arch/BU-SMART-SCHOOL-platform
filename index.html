@@ -5949,5 +5949,180 @@ async function checkAiTutorPractice() {
   setInterval(cleanAllSources, 700);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- СУРАГЧ 1 ЭХ РҮҮ 1 Л УДАА ХАНДАХ ЭРХТЭЙ БОЛГОХ ХЯЗГААРЛАЛТ             -->
+<!-- ===================================================================== -->
+<script>
+(function enforceOneAttemptPerPassage() {
+  function norm(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function getSavedRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('rc_platform_records_v3') || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Одоо сонгосон сурагчийн нэрийг олно
+  function getCurrentStudentName() {
+    const selectors = [
+      '#studentNameInput', '#studentName', '#inpStudentName',
+      'input[placeholder*="Сурагчийн нэр"]', 'input[placeholder*="Нэрээ"]'
+    ];
+    for (let i = 0; i < selectors.length; i++) {
+      const el = document.querySelector(selectors[i]);
+      if (el && el.value && el.value.trim()) return el.value.trim();
+    }
+    return '';
+  }
+
+  // Одоо нээлттэй байгаа эхийн гарчгийг олно
+  function getCurrentPassageTitle() {
+    const el = document.getElementById('wsPassageTitle') || document.querySelector('[data-passage-title]');
+    return el ? el.textContent.trim() : '';
+  }
+
+  // Багш нэвтэрсэн эсэхийг шалгана (багш эхүүдийг чөлөөтэй шалгах эрхтэй)
+  function isTeacherUnlocked() {
+    const teacherPanel = document.getElementById('teacherDashboard') || document.getElementById('teacherPanel');
+    if (teacherPanel && teacherPanel.offsetParent !== null && !teacherPanel.classList.contains('hidden')) {
+      return true;
+    }
+    return false;
+  }
+
+  // Тухайн сурагч уг эхийг өмнө нь хийсэн эсэхийг шалгана
+  function hasStudentCompletedPassage(studentName, passageTitle) {
+    const sNorm = norm(studentName);
+    const pNorm = norm(passageTitle);
+    if (!sNorm || !pNorm) return false;
+
+    const recs = getSavedRecords();
+    return recs.some(r => {
+      const rStudent = norm(r.student || r.studentName || r.name);
+      const rPassage = norm(r.passage || r.passageTitle || r.title);
+      return rStudent === sNorm && rPassage === pNorm;
+    });
+  }
+
+  function applyOneAttemptLock() {
+    if (isTeacherUnlocked()) return;
+
+    const studentName = getCurrentStudentName();
+    const currentPassage = getCurrentPassageTitle();
+    const recs = getSavedRecords();
+
+    // Энэ сурагчийн өмнө нь хийсэн бүх эхийн жагсаалт
+    const completedSet = new Set();
+    if (studentName) {
+      const sNorm = norm(studentName);
+      recs.forEach(r => {
+        if (norm(r.student || r.studentName || r.name) === sNorm) {
+          const p = norm(r.passage || r.passageTitle || r.title);
+          if (p) completedSet.add(p);
+        }
+      });
+    }
+
+    // 1. Эх сонгох dropdown (<select>) дотор хийсэн эхүүдийг түгжих
+    document.querySelectorAll('select option').forEach(opt => {
+      if (opt.closest('#studentTutorModal')) return;
+      const rawTitle = opt.dataset.origTitle || opt.textContent.replace(/^✅\s*|\s*\(Хийсэн\)$/g, '').trim();
+      if (!opt.dataset.origTitle && rawTitle) opt.dataset.origTitle = rawTitle;
+
+      if (completedSet.has(norm(rawTitle))) {
+        opt.disabled = true;
+        opt.textContent = '✅ ' + rawTitle + ' (Хийсэн - 1 удаагийн эрх дууссан)';
+      } else {
+        opt.disabled = false;
+        opt.textContent = rawTitle;
+      }
+    });
+
+    // 2. Карт / товч хэлбэртэй эхийн жагсаалтыг түгжих
+    document.querySelectorAll('[onclick*="selectPassage"], [onclick*="loadPassage"], [onclick*="openPassage"]').forEach(btn => {
+      if (btn.closest('#studentTutorModal')) return;
+      const rawTitle = btn.dataset.origTitle || btn.textContent.replace(/^🔒\s*|\s*\(Хийсэн\)$/g, '').trim();
+      if (!btn.dataset.origTitle && rawTitle) btn.dataset.origTitle = rawTitle;
+
+      if (completedSet.has(norm(rawTitle))) {
+        btn.disabled = true;
+        btn.style.opacity = '0.55';
+        btn.style.pointerEvents = 'none';
+        if (!btn.textContent.includes('Хийсэн')) {
+          btn.textContent = '🔒 ' + rawTitle + ' (Хийсэн)';
+        }
+      } else {
+        btn.disabled = false;
+        btn.style.opacity = '';
+        btn.style.pointerEvents = '';
+        btn.textContent = rawTitle;
+      }
+    });
+
+    // 3. Хэрэв одоо нээлттэй байгаа эх нь аль хэдийн хийсэн эх байвал дэлгэц дээр анхааруулга гаргаж, илгээх товчийг хаана
+    const alreadyDone = hasStudentCompletedPassage(studentName, currentPassage);
+    let banner = document.getElementById('oneAttemptLockBanner');
+    const readerBox = document.getElementById('readerBody') || document.getElementById('wsPassageTitle')?.parentElement;
+
+    if (alreadyDone) {
+      if (!banner && readerBox && readerBox.parentElement) {
+        banner = document.createElement('div');
+        banner.id = 'oneAttemptLockBanner';
+        banner.style.cssText = 'margin:12px 0; padding:14px 16px; border-radius:16px; background:#fff1f2; border:2px solid #fda4af; color:#9f1239; font-weight:800; font-size:13px;';
+        readerBox.parentElement.insertBefore(banner, readerBox);
+      }
+      if (banner) {
+        banner.style.display = 'block';
+        banner.innerHTML = '🔒 Та (<b>' + studentName + '</b>) "<b>' + currentPassage + '</b>" эхийг өмнө нь хийж дуусгасан байна. 1 сурагч 1 эх рүү зөвхөн <b>1 удаа</b> хандах эрхтэй тул дахин гүйцэтгэх боломжгүй!';
+      }
+
+      // Илгээх / шалгуулах товчлууруудыг идэвхгүй болгох
+      document.querySelectorAll('button').forEach(b => {
+        if (b.closest('#studentTutorModal')) return;
+        const txt = b.textContent || '';
+        if (txt.includes('Илгээх') || txt.includes('Шалгуулах') || txt.includes('Дуусгах') || txt.includes('Дүгнүүлэх')) {
+          b.disabled = true;
+          b.dataset.lockedByAttempt = '1';
+          b.style.opacity = '0.45';
+          b.style.pointerEvents = 'none';
+        }
+      });
+    } else {
+      if (banner) banner.style.display = 'none';
+      document.querySelectorAll('button[data-locked-by-attempt="1"]').forEach(b => {
+        b.disabled = false;
+        b.removeAttribute('data-locked-by-attempt');
+        b.style.opacity = '';
+        b.style.pointerEvents = '';
+      });
+    }
+  }
+
+  // Ямар ч товч дээр дарах үед давхар шалгаж хориглоно (Capture фаз)
+  document.addEventListener('click', function(e) {
+    if (isTeacherUnlocked()) return;
+    const btn = e.target.closest('button');
+    if (!btn || btn.closest('#studentTutorModal')) return;
+
+    const txt = btn.textContent || '';
+    if (txt.includes('Илгээх') || txt.includes('Шалгуулах') || txt.includes('Дуусгах') || txt.includes('Дүгнүүлэх')) {
+      const studentName = getCurrentStudentName();
+      const currentPassage = getCurrentPassageTitle();
+      if (hasStudentCompletedPassage(studentName, currentPassage)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert('🔒 Анхаар: "' + studentName + '" сурагч "' + currentPassage + '" эхийг өмнө нь хийсэн байна.\n\n1 сурагч 1 эх рүү зөвхөн 1 удаа хандах эрхтэй!');
+      }
+    }
+  }, true);
+
+  setInterval(applyOneAttemptLock, 600);
+})();
+</script>
 </body>
 </html>
