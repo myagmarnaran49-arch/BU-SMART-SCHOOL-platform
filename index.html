@@ -5949,5 +5949,60 @@ async function checkAiTutorPractice() {
   setInterval(cleanAllSources, 700);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- ГЭГЭЭЛЭГ ӨНГӨТЭЙ BANNER / HEADER-ИЙГ СЭРГЭЭХ & ТОХИРУУЛАХ             -->
+<!-- ===================================================================== -->
+<script>
+(function restoreAndLightenBanner() {
+  function fixBanner() {
+    // 1. Хэрэв үндсэн header/banner байгаа бол ил гаргаж гэгээлэг өнгөтэй болгоно
+    const header = document.querySelector('header') || document.querySelector('nav');
+    if (header) {
+      header.style.display = '';
+      header.style.visibility = 'visible';
+      header.style.opacity = '1';
+      header.style.background = 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #eef2ff 100%)';
+      header.style.color = '#0f172a';
+      header.style.borderBottom = '1px solid #bae6fd';
+      header.style.boxShadow = '0 4px 16px rgba(14, 165, 233, 0.08)';
+
+      // Доторх бүх текстийг тод хар хөх болгох
+      header.querySelectorAll('h1, h2, h3, p, span, div, a, label').forEach(el => {
+        if (el.closest('button')) return;
+        el.style.color = '#0f172a';
+      });
+      return;
+    }
+
+    // 2. Хэрэв header огт олдохгүй байвал хуудасны дээд талд шинээр гэгээлэг баннер үүсгэнэ
+    if (!document.getElementById('customLightTopBanner')) {
+      const banner = document.createElement('div');
+      banner.id = 'customLightTopBanner';
+      banner.style.cssText = 'width:100%; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #eef2ff 100%); border-bottom:1px solid #bae6fd; padding:16px 24px; color:#0f172a; box-shadow:0 4px 16px rgba(14,165,233,0.08);';
+      banner.innerHTML = `
+        <div style="max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:28px;">📖</span>
+            <div>
+              <div style="font-size:18px; font-weight:800; color:#0f172a;">Унших Чадвар Хөгжүүлэх Ухаалаг Платформ</div>
+              <div style="font-size:12px; color:#0369a1; font-weight:600;">4 алхамт уншлагын анализ • AI багшийн үнэлгээ ба ганцаарчилсан давтлага</div>
+            </div>
+          </div>
+          <div style="padding:6px 14px; border-radius:9999px; background:#ffffff; border:1px solid #bae6fd; font-size:12px; font-weight:800; color:#0284c7;">
+            ✨ Монгол хэл, уран зохиол
+          </div>
+        </div>
+      `;
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixBanner);
+  } else {
+    fixBanner();
+  }
+})();
+</script>
 </body>
 </html>
