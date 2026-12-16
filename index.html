@@ -6004,5 +6004,75 @@ async function checkAiTutorPractice() {
   }
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- АЛГА БОЛСОН МЭНДЧИЛГЭЭНИЙ ХЭСГИЙГ СЭРГЭЭЖ, ЦАЙВАР ЦЭНХЭР БОЛГОХ       -->
+<!-- ===================================================================== -->
+<script>
+(function rescueAndColorHeroBanner() {
+  function rescue() {
+    // 1. Санамсаргүй нуугдсан (display:none болсон) эхний товчнууд болон баннерыг ил гаргана
+    document.querySelectorAll('button, section, div').forEach(el => {
+      if (el.closest('#studentTutorModal')) return;
+      const txt = el.textContent || '';
+      if (txt.includes('Сайн байна уу') || txt.includes('шатлалтай хөтөлбөр') || txt.includes('хөгжөөнт тоглоом')) {
+        if (el.style.display === 'none') {
+          el.style.display = '';
+        }
+        el.classList.remove('hidden');
+      }
+    });
+
+    // 2. "Сайн байна уу" эсвэл "хөгжөөнт тоглоом" гэсэн хэсгийн үндсэн картыг олно
+    const targetTextEl = Array.from(document.querySelectorAll('h1, h2, h3, button')).find(
+      el => !el.closest('#studentTutorModal') && ((el.textContent || '').includes('Сайн байна уу') || (el.textContent || '').includes('3-р ангийн хөгжөөнт тоглоом'))
+    );
+
+    if (targetTextEl) {
+      let card = targetTextEl.parentElement;
+      while (card && card !== document.body && card !== document.documentElement) {
+        const t = card.textContent || '';
+        if (t.includes('шатлалтай хөтөлбөр') && t.includes('хөгжөөнт тоглоом')) {
+          if (card.offsetHeight > 80 && card.offsetHeight < 650) {
+            card.style.setProperty('display', 'block', 'important');
+            card.style.setProperty('visibility', 'visible', 'important');
+            card.style.setProperty('opacity', '1', 'important');
+            card.style.setProperty('background', 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #dbeafe 100%)', 'important');
+            card.style.setProperty('border', '1.5px solid #7dd3fc', 'important');
+            card.style.setProperty('border-radius', '24px', 'important');
+            card.style.setProperty('color', '#0f172a', 'important');
+
+            // Текстүүдийг тод хар хөх болгох
+            card.querySelectorAll('h1, h2, h3, p, span, div').forEach(node => {
+              if (node.closest('button')) return;
+              if ((node.textContent || '').includes('шатлалтай хөтөлбөр') && node.children.length <= 2) {
+                node.style.setProperty('background', '#ffffff', 'important');
+                node.style.setProperty('color', '#0369a1', 'important');
+                node.style.setProperty('border', '1px solid #7dd3fc', 'important');
+              } else {
+                node.style.setProperty('color', '#0f172a', 'important');
+              }
+            });
+
+            // "Багшийн шинэ эхүүдийг шинэчлэх" товчийг цагаан болгох
+            card.querySelectorAll('button').forEach(btn => {
+              if ((btn.textContent || '').includes('Багшийн шинэ эхүүдийг шинэчлэх')) {
+                btn.style.setProperty('background', '#ffffff', 'important');
+                btn.style.setProperty('color', '#0369a1', 'important');
+                btn.style.setProperty('border', '1px solid #7dd3fc', 'important');
+              }
+            });
+            break;
+          }
+        }
+        card = card.parentElement;
+      }
+    }
+  }
+
+  rescue();
+  window.addEventListener('load', rescue);
+  setTimeout(rescue, 300);
+})();
+</script>
 </body>
 </html>
