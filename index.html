@@ -6075,23 +6075,29 @@ async function checkAiTutorPractice() {
 })();
 </script>
     <!-- ===================================================================== -->
-<!-- СУРАГЧДЫН ДАВХАРДСАН ДҮНГИЙН БҮРТГЭЛИЙГ БҮРЭН ЦЭВЭРЛЭХ & ХААХ          -->
+<!-- СУРАГЧДЫН ДАВХАРДСАН БҮРТГЭЛИЙГ ЦЭВЭРЛЭХ (ХҮСНЭГТИЙГ НУУХГҮЙ)          -->
 <!-- ===================================================================== -->
 <script>
-(function deduplicateStudentRecords() {
+(function cleanDuplicateRecordsSafely() {
+  // 1. Санамсаргүй нуугдсан хүснэгтийн мөрүүдийг буцааж ил гаргана
+  function restoreHiddenRows() {
+    document.querySelectorAll('table tbody tr').forEach(tr => {
+      if (tr.style.display === 'none') {
+        tr.style.display = '';
+      }
+    });
+  }
+
   function normStr(val) {
-    return String(val || '')
-      .toLowerCase()
-      .replace(/[\s\.\-_]+/g, '')
-      .trim();
+    return String(val || '').toLowerCase().replace(/[\s\.\-_]+/g, '').trim();
   }
 
   function getRecordKey(rec) {
     if (!rec || typeof rec !== 'object') return null;
     const student = normStr(rec.student || rec.studentName || rec.name || rec.user);
+    // Унших эхийн нэр заавал байх ёстой (анги биш!)
     const passage = normStr(rec.passage || rec.passageTitle || rec.title || rec.textTitle || rec.lesson);
-    if (!student) return null;
-    // Нэг сурагч + нэг эх гэсэн хослолоор давхцлыг танина
+    if (!student || !passage) return null;
     return student + '::' + passage;
   }
 
@@ -6102,13 +6108,12 @@ async function checkAiTutorPractice() {
       const item = arr[i];
       const key = getRecordKey(item);
       if (!key) {
-        map.set('__raw_' + i, item);
+        map.set('__keep_' + i, item);
         continue;
       }
       if (!map.has(key)) {
         map.set(key, item);
       } else {
-        // Аль иж бүрэн эсвэл анхны бүртгэлийг хадгална
         const existing = map.get(key);
         const oldScore = Number(existing.percent || existing.score || 0);
         const newScore = Number(item.percent || item.score || 0);
@@ -6120,7 +6125,6 @@ async function checkAiTutorPractice() {
     return Array.from(map.values());
   }
 
-  // 1. localStorage.setItem-ийг барьж авч, давхардсан сурагчийн бүртгэл хадгалагдахаас сэргийлнэ
   const origSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(k, v) {
     try {
@@ -6135,8 +6139,8 @@ async function checkAiTutorPractice() {
     return origSetItem(k, v);
   };
 
-  // 2. Одоо хадгалагдсан байгаа бүх дүнгийн сан болон дэлгэц дээрх давхцлыг цэвэрлэнэ
-  function sweepDuplicates() {
+  function runCleanup() {
+    restoreHiddenRows();
     let updated = false;
 
     for (let i = 0; i < localStorage.length; i++) {
@@ -6156,32 +6160,6 @@ async function checkAiTutorPractice() {
       } catch (e) {}
     }
 
-    // Санах ой дахь глобал массивуудыг цэвэрлэх
-    ['RECORDS', 'records', 'studentRecords', 'allRecords', 'submissionRecords'].forEach(varName => {
-      if (Array.isArray(window[varName]) && window[varName].length > 1) {
-        const cleaned = cleanRecordsArray(window[varName]);
-        if (cleaned.length < window[varName].length) {
-          window[varName].length = 0;
-          cleaned.forEach(x => window[varName].push(x));
-          updated = true;
-        }
-      }
-    });
-
-    // Багшийн дүнгийн хүснэгтийн мөрүүд (tr) дээр ижил сурагч + ижил эх давхардсан бол нуух
-    const seenRows = new Set();
-    document.querySelectorAll('table tbody tr').forEach(tr => {
-      const cells = Array.from(tr.querySelectorAll('td')).map(td => normStr(td.textContent));
-      if (cells.length >= 2 && cells[0]) {
-        const rowSig = cells[0] + '::' + (cells[1] || '');
-        if (seenRows.has(rowSig)) {
-          tr.style.display = 'none';
-        } else {
-          seenRows.add(rowSig);
-        }
-      }
-    });
-
     if (updated) {
       if (typeof renderTeacherDashboard === 'function') renderTeacherDashboard();
       if (typeof renderLeaderboard === 'function') renderLeaderboard();
@@ -6189,9 +6167,9 @@ async function checkAiTutorPractice() {
     }
   }
 
-  sweepDuplicates();
-  window.addEventListener('load', sweepDuplicates);
-  setInterval(sweepDuplicates, 800);
+  runCleanup();
+  window.addEventListener('load', runCleanup);
+  setInterval(runCleanup, 800);
 })();
 </script>
 </body>
