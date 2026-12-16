@@ -6074,5 +6074,125 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- СУРАГЧДЫН ДАВХАРДСАН ДҮНГИЙН БҮРТГЭЛИЙГ БҮРЭН ЦЭВЭРЛЭХ & ХААХ          -->
+<!-- ===================================================================== -->
+<script>
+(function deduplicateStudentRecords() {
+  function normStr(val) {
+    return String(val || '')
+      .toLowerCase()
+      .replace(/[\s\.\-_]+/g, '')
+      .trim();
+  }
+
+  function getRecordKey(rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    const student = normStr(rec.student || rec.studentName || rec.name || rec.user);
+    const passage = normStr(rec.passage || rec.passageTitle || rec.title || rec.textTitle || rec.lesson);
+    if (!student) return null;
+    // Нэг сурагч + нэг эх гэсэн хослолоор давхцлыг танина
+    return student + '::' + passage;
+  }
+
+  function cleanRecordsArray(arr) {
+    if (!Array.isArray(arr) || arr.length < 2) return arr;
+    const map = new Map();
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      const key = getRecordKey(item);
+      if (!key) {
+        map.set('__raw_' + i, item);
+        continue;
+      }
+      if (!map.has(key)) {
+        map.set(key, item);
+      } else {
+        // Аль иж бүрэн эсвэл анхны бүртгэлийг хадгална
+        const existing = map.get(key);
+        const oldScore = Number(existing.percent || existing.score || 0);
+        const newScore = Number(item.percent || item.score || 0);
+        if (oldScore === 0 && newScore > 0) {
+          map.set(key, item);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  // 1. localStorage.setItem-ийг барьж авч, давхардсан сурагчийн бүртгэл хадгалагдахаас сэргийлнэ
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v) {
+    try {
+      if (typeof v === 'string' && v.charAt(0) === '[') {
+        const parsed = JSON.parse(v);
+        if (Array.isArray(parsed) && parsed.length > 1 && parsed[0] && ('student' in parsed[0] || 'studentName' in parsed[0])) {
+          const cleaned = cleanRecordsArray(parsed);
+          return origSetItem(k, JSON.stringify(cleaned));
+        }
+      }
+    } catch (e) {}
+    return origSetItem(k, v);
+  };
+
+  // 2. Одоо хадгалагдсан байгаа бүх дүнгийн сан болон дэлгэц дээрх давхцлыг цэвэрлэнэ
+  function sweepDuplicates() {
+    let updated = false;
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw || raw.charAt(0) !== '[') continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 1 && parsed[0] && ('student' in parsed[0] || 'studentName' in parsed[0] || 'percent' in parsed[0])) {
+          const cleaned = cleanRecordsArray(parsed);
+          if (cleaned.length < parsed.length) {
+            origSetItem(k, JSON.stringify(cleaned));
+            updated = true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Санах ой дахь глобал массивуудыг цэвэрлэх
+    ['RECORDS', 'records', 'studentRecords', 'allRecords', 'submissionRecords'].forEach(varName => {
+      if (Array.isArray(window[varName]) && window[varName].length > 1) {
+        const cleaned = cleanRecordsArray(window[varName]);
+        if (cleaned.length < window[varName].length) {
+          window[varName].length = 0;
+          cleaned.forEach(x => window[varName].push(x));
+          updated = true;
+        }
+      }
+    });
+
+    // Багшийн дүнгийн хүснэгтийн мөрүүд (tr) дээр ижил сурагч + ижил эх давхардсан бол нуух
+    const seenRows = new Set();
+    document.querySelectorAll('table tbody tr').forEach(tr => {
+      const cells = Array.from(tr.querySelectorAll('td')).map(td => normStr(td.textContent));
+      if (cells.length >= 2 && cells[0]) {
+        const rowSig = cells[0] + '::' + (cells[1] || '');
+        if (seenRows.has(rowSig)) {
+          tr.style.display = 'none';
+        } else {
+          seenRows.add(rowSig);
+        }
+      }
+    });
+
+    if (updated) {
+      if (typeof renderTeacherDashboard === 'function') renderTeacherDashboard();
+      if (typeof renderLeaderboard === 'function') renderLeaderboard();
+      if (typeof updateDashboard === 'function') updateDashboard();
+    }
+  }
+
+  sweepDuplicates();
+  window.addEventListener('load', sweepDuplicates);
+  setInterval(sweepDuplicates, 800);
+})();
+</script>
 </body>
 </html>
