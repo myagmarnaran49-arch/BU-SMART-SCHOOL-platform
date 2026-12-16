@@ -4884,28 +4884,30 @@ function updateStandaloneChart() {
   function getItemKey(k, item) {
     if (!item || typeof item !== 'object') return JSON.stringify(item);
 
-    // 1. Хэрэв багшийн оруулсан унших эх (rc_platform_custom_passages_v3) бол:
-    // Зөвхөн гарчиг болон эхийн агуулгын эхний 120 тэмдэгтээр давхардлыг яг таг танина
+    // 1. Багшийн оруулсан унших эх: Гарчиг + Агуулгын эхний 120 тэмдэгтээр тулгана
     if (k === 'rc_platform_custom_passages_v3') {
       const title = normalizeText(item.title || item.name || item.heading);
       const content = normalizeText(item.text || item.body || item.content || item.passage).slice(0, 120);
       return 'PASSAGE::' + title + '::' + content;
     }
 
-    // 2. Сурагчийн дүнгийн бүртгэл (rc_platform_records_v3) бол:
+    // 2. Сурагчийн дүнгийн бүртгэл: 1 сурагч + 1 эх = Зөвхөн 1 гүйцэтгэл!
+    if (k === 'rc_platform_records_v3') {
+      const student = normalizeText(item.student || item.studentName || item.name);
+      const passage = normalizeText(item.passage || item.passageTitle || item.title);
+      if (student && passage) {
+        return 'RECORD::' + student + '::' + passage;
+      }
+    }
+
     const copy = {};
     Object.keys(item).sort().forEach(function(prop) {
       const low = prop.toLowerCase();
-      if (low === 'id' || low === '_id' || low === 'uid' || low === 'timestamp' || low === 'updatedat' || low === 'createdat') {
+      if (low === 'id' || low === '_id' || low === 'uid' || low === 'timestamp' || low === 'updatedat' || low === 'createdat' || low === 'date') {
         return;
       }
       copy[prop] = item[prop];
     });
-
-    if (item.date) {
-      copy.date = String(item.date).slice(0, 10);
-    }
-
     return JSON.stringify(copy);
   }
 
@@ -4916,7 +4918,6 @@ function updateStandaloneChart() {
     arr.forEach(function(item) {
       if (!item || typeof item !== 'object') return;
       const sig = getItemKey(k, item);
-      // Хоосон эх байвал алгасна
       if (sig === 'PASSAGE::::') return;
       if (!seen.has(sig)) {
         seen.add(sig);
@@ -4939,7 +4940,7 @@ function updateStandaloneChart() {
     return obj;
   }
 
-  // Хуудас ачаалмагц локал дээрх давхардсан эх болон дүнг шууд цэвэрлэнэ
+  // Хуудас нээгдмэгц локал дээрх бүх давхардсан дүнг шууд цэвэрлэнэ
   const initialClean = getLocalState();
   KEYS.forEach(function(k) {
     Storage.prototype.setItem.call(localStorage, k, JSON.stringify(initialClean[k]));
@@ -4965,7 +4966,7 @@ function updateStandaloneChart() {
         const rawCld = Array.isArray(cloudRaw[k]) ? cloudRaw[k] : [];
         const cldArr = deduplicate(k, rawCld);
 
-        // Хэрэв Firebase бааз дотор өмнө нь давхардсан эхүүд орчихсон байсан бол заавал цэвэрлэж түлхэнэ
+        // Firebase бааз дээр давхардсан бичлэг байвал заавал цэвэрлэж түлхэнэ
         if (rawCld.length !== cldArr.length) {
           needPush = true;
         }
@@ -5001,7 +5002,7 @@ function updateStandaloneChart() {
         finalData[k] = merged;
       });
 
-      if (needLocalUpdate || localChanged) {
+      if (needLocalUpdate || localChanged || needPush) {
         isPulling = true;
         KEYS.forEach(function(k) {
           Storage.prototype.setItem.call(localStorage, k, JSON.stringify(finalData[k]));
