@@ -6195,5 +6195,57 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- АНГИЙН УРАМШУУЛЛЫН САМБАРЫГ БУЦААЖ БАЙРАНД НЬ (ДООШ) АВААЧИХ          -->
+<!-- ===================================================================== -->
+<script>
+(function restoreLeaderboardPosition() {
+  function fixPosition() {
+    // 1. "Ангийн Урамшууллын Самбар" блокийг олно
+    const leaderboardHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(
+      el => !el.closest('#studentTutorModal') && (el.textContent || '').includes('Ангийн Урамшууллын Самбар') && el.children.length <= 3
+    );
+
+    // 2. "Багшийн удирдлагын самбар" блокийг олно
+    const teacherHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(
+      el => !el.closest('#studentTutorModal') && (el.textContent || '').includes('Багшийн удирдлагын самбар') && el.children.length <= 2
+    );
+
+    if (!leaderboardHeading || !teacherHeading) return;
+
+    // Тэдгээрийн үндсэн гаднах карт/хайрцгийг олно
+    let lbCard = leaderboardHeading.parentElement;
+    while (lbCard && lbCard.parentElement && !(lbCard.parentElement.textContent || '').includes('Багшийн удирдлагын самбар')) {
+      lbCard = lbCard.parentElement;
+    }
+
+    let teacherCard = teacherHeading.parentElement;
+    while (teacherCard && teacherCard.parentElement && teacherCard.parentElement !== lbCard.parentElement) {
+      teacherCard = teacherCard.parentElement;
+    }
+
+    // Хэрэв нэг эцэг элемент дотор байгаа бөгөөд Урамшууллын самбар нь Багшийн самбарын ДЭЭР байвал:
+    if (lbCard && teacherCard && lbCard.parentElement === teacherCard.parentElement) {
+      const parent = lbCard.parentElement;
+      const children = Array.from(parent.children);
+      const lbIndex = children.indexOf(lbCard);
+      const teacherIndex = children.indexOf(teacherCard);
+
+      if (lbIndex !== -1 && teacherIndex !== -1 && lbIndex < teacherIndex) {
+        // Багшийн удирдлагын самбарын дараа (доор нь) буцааж байрлуулна
+        if (teacherCard.nextSibling) {
+          parent.insertBefore(lbCard, teacherCard.nextSibling);
+        } else {
+          parent.appendChild(lbCard);
+        }
+      }
+    }
+  }
+
+  fixPosition();
+  window.addEventListener('load', fixPosition);
+  setInterval(fixPosition, 600);
+})();
+</script>
 </body>
 </html>
