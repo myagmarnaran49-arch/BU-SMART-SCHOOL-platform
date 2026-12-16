@@ -4864,8 +4864,8 @@ function updateStandaloneChart() {
   document.addEventListener('DOMContentLoaded', placeButtonsSafely);
 })();
 </script>
-    <!-- ===================================================================== -->
-<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН ДҮНГИЙН ДАВХАРДЛЫГ БҮРЭН ЗАСАХ  -->
+<!-- ===================================================================== -->
+<!-- FIREBASE REALTIME DATABASE: СУРАГЧИЙН ДҮН БА ЭХИЙН ДАВХАРДЛЫГ ЗАСАХ    -->
 <!-- ===================================================================== -->
 <script>
 (function() {
@@ -4877,21 +4877,31 @@ function updateStandaloneChart() {
   let isPulling = false;
   let lastLocalSnapshot = '';
 
-  // Зөвхөн давхардлыг танихад саад болдог id, timestamp талбаруудыг хасаад бусад бүх өгөгдлөөр нь тулгана
+  function normalizeText(str) {
+    return String(str || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
   function getItemKey(k, item) {
     if (!item || typeof item !== 'object') return JSON.stringify(item);
 
+    // 1. Хэрэв багшийн оруулсан унших эх (rc_platform_custom_passages_v3) бол:
+    // Зөвхөн гарчиг болон эхийн агуулгын эхний 120 тэмдэгтээр давхардлыг яг таг танина
+    if (k === 'rc_platform_custom_passages_v3') {
+      const title = normalizeText(item.title || item.name || item.heading);
+      const content = normalizeText(item.text || item.body || item.content || item.passage).slice(0, 120);
+      return 'PASSAGE::' + title + '::' + content;
+    }
+
+    // 2. Сурагчийн дүнгийн бүртгэл (rc_platform_records_v3) бол:
     const copy = {};
     Object.keys(item).sort().forEach(function(prop) {
       const low = prop.toLowerCase();
-      // Санамсаргүй үүсдэг ID болон яг секунд/миллисекундийн цагийг алгасна
       if (low === 'id' || low === '_id' || low === 'uid' || low === 'timestamp' || low === 'updatedat' || low === 'createdat') {
         return;
       }
       copy[prop] = item[prop];
     });
 
-    // Хэрэв огноо (date) талбар байвал зөвхөн өдрийг нь (YYYY-MM-DD) үлдээнэ
     if (item.date) {
       copy.date = String(item.date).slice(0, 10);
     }
@@ -4904,7 +4914,10 @@ function updateStandaloneChart() {
     const seen = new Set();
     const clean = [];
     arr.forEach(function(item) {
+      if (!item || typeof item !== 'object') return;
       const sig = getItemKey(k, item);
+      // Хоосон эх байвал алгасна
+      if (sig === 'PASSAGE::::') return;
       if (!seen.has(sig)) {
         seen.add(sig);
         clean.push(item);
@@ -4926,7 +4939,7 @@ function updateStandaloneChart() {
     return obj;
   }
 
-  // Хуудас ачаалмагц локал дээрх давхардсан сурагчдын дүнг шууд цэвэрлэнэ
+  // Хуудас ачаалмагц локал дээрх давхардсан эх болон дүнг шууд цэвэрлэнэ
   const initialClean = getLocalState();
   KEYS.forEach(function(k) {
     Storage.prototype.setItem.call(localStorage, k, JSON.stringify(initialClean[k]));
@@ -4949,7 +4962,13 @@ function updateStandaloneChart() {
 
       KEYS.forEach(function(k) {
         const locArr = currentLocal[k];
-        const cldArr = deduplicate(k, Array.isArray(cloudRaw[k]) ? cloudRaw[k] : []);
+        const rawCld = Array.isArray(cloudRaw[k]) ? cloudRaw[k] : [];
+        const cldArr = deduplicate(k, rawCld);
+
+        // Хэрэв Firebase бааз дотор өмнө нь давхардсан эхүүд орчихсон байсан бол заавал цэвэрлэж түлхэнэ
+        if (rawCld.length !== cldArr.length) {
+          needPush = true;
+        }
 
         if (localChanged) {
           finalData[k] = locArr;
@@ -4978,10 +4997,6 @@ function updateStandaloneChart() {
             needLocalUpdate = true;
           }
         });
-
-        if (Array.isArray(cloudRaw[k]) && cloudRaw[k].length !== cldArr.length) {
-          needPush = true;
-        }
 
         finalData[k] = merged;
       });
@@ -5842,102 +5857,96 @@ async function checkAiTutorPractice() {
 <!-- БАГШИЙН ОРУУЛСАН ЭХҮҮД ХУВИЛАГДАХЫГ БҮРЭН ЗОГСООХ (DOM + STORAGE)      -->
 <!-- ===================================================================== -->
 <script>
-(function stopAllPassageDuplicates() {
-  function getSignature(obj) {
-    if (!obj || typeof obj !== 'object') return null;
-    const title = String(obj.title || obj.name || obj.heading || '').trim().toLowerCase();
-    // Объектын бүх текст утгуудыг нэгтгэж эхний 150 тэмдэгтээр таних тэмдэг үүсгэнэ
-    const rawVals = Object.values(obj)
-      .filter(v => typeof v === 'string' || typeof v === 'number')
-      .join('|')
-      .trim()
-      .toLowerCase();
-    if (!title && rawVals.length < 15) return null;
-    return title + '::' + rawVals.slice(0, 150);
+<!-- ===================================================================== -->
+<!-- ДАВХАРДСАН ЭХҮҮДИЙГ БҮРЭН ЦЭВЭРЛЭХ & ДАХИН ХУВИЛАГДАХЫГ ЗОГСООХ       -->
+<!-- ===================================================================== -->
+<script>
+(function deepDeduplicatePassages() {
+  function isSamePassage(a, b) {
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    const tA = String(a.title || a.name || a.heading || a.subject || '').trim().toLowerCase();
+    const tB = String(b.title || b.name || b.heading || b.subject || '').trim().toLowerCase();
+    const cA = String(a.body || a.text || a.content || a.passage || a.story || '').trim().slice(0, 100).toLowerCase();
+    const cB = String(b.body || b.text || b.content || b.passage || b.story || '').trim().slice(0, 100).toLowerCase();
+    if (tA && tA === tB && cA === cB) return true;
+    if (cA.length > 30 && cA === cB) return true;
+    return false;
   }
 
-  function cleanStorageArrays() {
-    let updated = false;
+  function dedupeArray(arr) {
+    if (!Array.isArray(arr) || arr.length < 2) return arr;
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (!out.some(existing => isSamePassage(existing, item))) {
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
+  function cleanAllSources() {
+    let anyChanged = false;
+
+    // 1. localStorage доторх БҮХ массивыг шалгаж давхардлыг устгана
     for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key) continue;
-      const val = localStorage.getItem(key);
-      if (!val || val.charAt(0) !== '[') continue;
-
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw || raw.charAt(0) !== '[') continue;
       try {
-        const arr = JSON.parse(val);
-        if (!Array.isArray(arr) || arr.length < 2) continue;
-
-        // Дүнгийн бүртгэл (student, percent) биш бол давхардлыг шалгана
-        const first = arr[0];
-        if (!first || typeof first !== 'object') continue;
-        if ('student' in first && 'percent' in first) continue;
-
-        const seen = new Set();
-        const unique = [];
-        for (let j = 0; j < arr.length; j++) {
-          const sig = getSignature(arr[j]);
-          if (!sig) {
-            unique.push(arr[j]);
-            continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 1) {
+          // Сурагчийн дүнгийн бүртгэл биш бол шалгана
+          if (parsed[0] && ('student' in parsed[0]) && ('percent' in parsed[0])) continue;
+          const cleaned = dedupeArray(parsed);
+          if (cleaned.length < parsed.length) {
+            localStorage.setItem(k, JSON.stringify(cleaned));
+            anyChanged = true;
           }
-          if (!seen.has(sig)) {
-            seen.add(sig);
-            unique.push(arr[j]);
-          }
-        }
-
-        if (unique.length < arr.length) {
-          localStorage.setItem(key, JSON.stringify(unique));
-          updated = true;
         }
       } catch (e) {}
     }
-    return updated;
-  }
 
-  // Дэлгэц дээр харагдаж буй унших эхүүдийн жагсаалт болон <select> сонголтуудын давхардлыг цэвэрлэнэ
-  function cleanDomDuplicatePassages() {
-    // 1. Dropdown (<select>) доторх ижил нэртэй сонголтуудыг цэвэрлэх
-    document.querySelectorAll('select').forEach(sel => {
-      const seenOpts = new Set();
-      Array.from(sel.options).forEach(opt => {
-        const txt = (opt.textContent || '').trim();
-        if (!txt) return;
-        const key = txt + '||' + opt.value;
-        if (seenOpts.has(key)) {
-          opt.remove();
-        } else {
-          seenOpts.add(key);
+    // 2. Санах ой дахь глобал массивуудыг шалгана
+    ['PASSAGES', 'passages', 'customPassages', 'teacherPassages', 'allPassages', 'readingPassages'].forEach(varName => {
+      if (Array.isArray(window[varName]) && window[varName].length > 1) {
+        const cleaned = dedupeArray(window[varName]);
+        if (cleaned.length < window[varName].length) {
+          window[varName].length = 0;
+          cleaned.forEach(x => window[varName].push(x));
+          anyChanged = true;
         }
-      });
-    });
-
-    // 2. Дэлгэц дээр жагсаалт болж харагдсан ижил эхийн картуудыг нуух/устгах
-    const seenCards = new Set();
-    document.querySelectorAll('[data-passage-id], .passage-item, .passage-card, #passageList > div, #customPassageList > div').forEach(card => {
-      const textSig = (card.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-      if (textSig.length < 10) return;
-      if (seenCards.has(textSig)) {
-        card.remove();
-      } else {
-        seenCards.add(textSig);
       }
     });
-  }
 
-  function runCleanup() {
-    const changed = cleanStorageArrays();
-    cleanDomDuplicatePassages();
-    if (changed) {
+    // 3. Дэлгэц дээрх ижил гарчигтай унших эхийн товч/карт/сонголтуудыг нууна
+    const seenTexts = new Set();
+    document.querySelectorAll('button, option, li, [onclick*="selectPassage"], [onclick*="loadPassage"], [onclick*="openPassage"]').forEach(el => {
+      if (el.closest('#studentTutorModal')) return;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.length < 6 || txt.length > 180) return;
+      // Зөвхөн эх сонгох элементүүдийг шүүнэ
+      const onclk = el.getAttribute('onclick') || '';
+      if (el.tagName === 'OPTION' || onclk.includes('Passage') || onclk.includes('passage') || el.dataset.passageId) {
+        const sig = el.tagName + '::' + txt;
+        if (seenTexts.has(sig)) {
+          el.style.display = 'none';
+        } else {
+          seenTexts.add(sig);
+        }
+      }
+    });
+
+    if (anyChanged) {
       if (typeof renderPassageList === 'function') renderPassageList();
       if (typeof renderPassages === 'function') renderPassages();
-      if (typeof loadPassages === 'function') loadPassages();
+      if (typeof initPassages === 'function') initPassages();
     }
   }
 
-  runCleanup();
-  setInterval(runCleanup, 800);
+  cleanAllSources();
+  setInterval(cleanAllSources, 700);
 })();
 </script>
 </body>
