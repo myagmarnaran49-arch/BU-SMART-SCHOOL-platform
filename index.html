@@ -6195,5 +6195,49 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН ЭРХ ДЭЭРХ МЭНДЧИЛГЭЭГ "САЙН БАЙНА УУ, БАГШ АА!" БОЛГОХ        -->
+<!-- ===================================================================== -->
+<script>
+(function setTeacherGreeting() {
+  function updateTeacherGreeting() {
+    const elements = document.querySelectorAll('h1, h2, h3, h4, p, span, div, label');
+    elements.forEach(el => {
+      if (el.closest('#studentTutorModal')) return;
+      if (el.children.length > 2) return;
+
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const low = txt.toLowerCase();
+
+      // 1. Хэрэв "Сайн байна уу? Унших эхээ сонгоно уу" гэж нэг мөрөнд хамт байвал
+      if (low.includes('сайн байна уу') && (low.includes('унших эхээ сонгоно уу') || low.includes('унших эхээ сонгон уу'))) {
+        el.textContent = 'Сайн байна уу, Багш аа!';
+        return;
+      }
+
+      // 2. Хэрэв "Сайн байна уу?" гэж тусдаа, доод мөрөнд нь "Унших эхээ сонгоно уу" гэж тусдаа байвал
+      if (low === 'сайн байна уу?' || low === 'сайн байна уу') {
+        el.textContent = 'Сайн байна уу, Багш аа!';
+        return;
+      }
+
+      if (
+        low === 'унших эхээ сонгоно уу' ||
+        low === 'унших эхээ сонгоно уу!' ||
+        low === 'унших эхээ сонгоно уу.' ||
+        low === 'унших эхээ сонгон уу' ||
+        low === 'унших эхээ сонгон уу!' ||
+        low === 'унших эхээ сонгон уу.'
+      ) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  updateTeacherGreeting();
+  window.addEventListener('load', updateTeacherGreeting);
+  setInterval(updateTeacherGreeting, 500);
+})();
+</script>
 </body>
 </html>
