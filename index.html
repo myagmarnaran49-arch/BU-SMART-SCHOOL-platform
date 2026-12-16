@@ -5838,61 +5838,106 @@ async function checkAiTutorPractice() {
   }, 400);
 })();
 </script>
-    <!-- ===================================================================== -->
-<!-- БАГШИЙН ОРУУЛСАН ЭХҮҮД ХУВИЛАГДАХЫГ ЗОГСООХ & ДАВХАРДЛЫГ ЦЭВЭРЛЭХ      -->
+<!-- ===================================================================== -->
+<!-- БАГШИЙН ОРУУЛСАН ЭХҮҮД ХУВИЛАГДАХЫГ БҮРЭН ЗОГСООХ (DOM + STORAGE)      -->
 <!-- ===================================================================== -->
 <script>
-(function preventDuplicateTeacherPassages() {
-  function deduplicateStoragePassages() {
-    let changed = false;
+(function stopAllPassageDuplicates() {
+  function getSignature(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    const title = String(obj.title || obj.name || obj.heading || '').trim().toLowerCase();
+    // Объектын бүх текст утгуудыг нэгтгэж эхний 150 тэмдэгтээр таних тэмдэг үүсгэнэ
+    const rawVals = Object.values(obj)
+      .filter(v => typeof v === 'string' || typeof v === 'number')
+      .join('|')
+      .trim()
+      .toLowerCase();
+    if (!title && rawVals.length < 15) return null;
+    return title + '::' + rawVals.slice(0, 150);
+  }
+
+  function cleanStorageArrays() {
+    let updated = false;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
-      const raw = localStorage.getItem(key);
-      if (!raw || raw.charAt(0) !== '[') continue;
+      const val = localStorage.getItem(key);
+      if (!val || val.charAt(0) !== '[') continue;
 
       try {
-        const arr = JSON.parse(raw);
+        const arr = JSON.parse(val);
         if (!Array.isArray(arr) || arr.length < 2) continue;
 
-        // Унших эхүүдийн массив мөн эсэхийг шалгана (title + body/text/content талбартай)
+        // Дүнгийн бүртгэл (student, percent) биш бол давхардлыг шалгана
         const first = arr[0];
         if (!first || typeof first !== 'object') continue;
-        const isPassageList = ('title' in first) && (('body' in first) || ('text' in first) || ('content' in first));
-        if (!isPassageList) continue;
+        if ('student' in first && 'percent' in first) continue;
 
         const seen = new Set();
         const unique = [];
         for (let j = 0; j < arr.length; j++) {
-          const item = arr[j];
-          if (!item || typeof item !== 'object') continue;
-          const titleKey = String(item.title || '').trim().toLowerCase();
-          const bodyKey = String(item.body || item.text || item.content || '').trim().slice(0, 120).toLowerCase();
-          const sig = titleKey + '||' + bodyKey;
-
+          const sig = getSignature(arr[j]);
+          if (!sig) {
+            unique.push(arr[j]);
+            continue;
+          }
           if (!seen.has(sig)) {
             seen.add(sig);
-            unique.push(item);
+            unique.push(arr[j]);
           }
         }
 
         if (unique.length < arr.length) {
           localStorage.setItem(key, JSON.stringify(unique));
-          changed = true;
+          updated = true;
         }
       } catch (e) {}
     }
+    return updated;
+  }
 
-    // Хэрэв давхардсан эх устгагдсан бол дэлгэц дээрх жагсаалтыг шинэчилнэ
+  // Дэлгэц дээр харагдаж буй унших эхүүдийн жагсаалт болон <select> сонголтуудын давхардлыг цэвэрлэнэ
+  function cleanDomDuplicatePassages() {
+    // 1. Dropdown (<select>) доторх ижил нэртэй сонголтуудыг цэвэрлэх
+    document.querySelectorAll('select').forEach(sel => {
+      const seenOpts = new Set();
+      Array.from(sel.options).forEach(opt => {
+        const txt = (opt.textContent || '').trim();
+        if (!txt) return;
+        const key = txt + '||' + opt.value;
+        if (seenOpts.has(key)) {
+          opt.remove();
+        } else {
+          seenOpts.add(key);
+        }
+      });
+    });
+
+    // 2. Дэлгэц дээр жагсаалт болж харагдсан ижил эхийн картуудыг нуух/устгах
+    const seenCards = new Set();
+    document.querySelectorAll('[data-passage-id], .passage-item, .passage-card, #passageList > div, #customPassageList > div').forEach(card => {
+      const textSig = (card.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (textSig.length < 10) return;
+      if (seenCards.has(textSig)) {
+        card.remove();
+      } else {
+        seenCards.add(textSig);
+      }
+    });
+  }
+
+  function runCleanup() {
+    const changed = cleanStorageArrays();
+    cleanDomDuplicatePassages();
     if (changed) {
       if (typeof renderPassageList === 'function') renderPassageList();
-      if (typeof loadCustomPassages === 'function') loadCustomPassages();
+      if (typeof renderPassages === 'function') renderPassages();
+      if (typeof loadPassages === 'function') loadPassages();
     }
   }
 
-  // Хуудас нээгдэх үед болон эх нэмэгдэх бүрт автоматаар давхардлыг цэвэрлэнэ
-  deduplicateStoragePassages();
-  setInterval(deduplicateStoragePassages, 1500);
+  runCleanup();
+  setInterval(runCleanup, 800);
 })();
 </script>
 </body>
