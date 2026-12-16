@@ -5838,5 +5838,62 @@ async function checkAiTutorPractice() {
   }, 400);
 })();
 </script>
+    <!-- ===================================================================== -->
+<!-- БАГШИЙН ОРУУЛСАН ЭХҮҮД ХУВИЛАГДАХЫГ ЗОГСООХ & ДАВХАРДЛЫГ ЦЭВЭРЛЭХ      -->
+<!-- ===================================================================== -->
+<script>
+(function preventDuplicateTeacherPassages() {
+  function deduplicateStoragePassages() {
+    let changed = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw || raw.charAt(0) !== '[') continue;
+
+      try {
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || arr.length < 2) continue;
+
+        // Унших эхүүдийн массив мөн эсэхийг шалгана (title + body/text/content талбартай)
+        const first = arr[0];
+        if (!first || typeof first !== 'object') continue;
+        const isPassageList = ('title' in first) && (('body' in first) || ('text' in first) || ('content' in first));
+        if (!isPassageList) continue;
+
+        const seen = new Set();
+        const unique = [];
+        for (let j = 0; j < arr.length; j++) {
+          const item = arr[j];
+          if (!item || typeof item !== 'object') continue;
+          const titleKey = String(item.title || '').trim().toLowerCase();
+          const bodyKey = String(item.body || item.text || item.content || '').trim().slice(0, 120).toLowerCase();
+          const sig = titleKey + '||' + bodyKey;
+
+          if (!seen.has(sig)) {
+            seen.add(sig);
+            unique.push(item);
+          }
+        }
+
+        if (unique.length < arr.length) {
+          localStorage.setItem(key, JSON.stringify(unique));
+          changed = true;
+        }
+      } catch (e) {}
+    }
+
+    // Хэрэв давхардсан эх устгагдсан бол дэлгэц дээрх жагсаалтыг шинэчилнэ
+    if (changed) {
+      if (typeof renderPassageList === 'function') renderPassageList();
+      if (typeof loadCustomPassages === 'function') loadCustomPassages();
+    }
+  }
+
+  // Хуудас нээгдэх үед болон эх нэмэгдэх бүрт автоматаар давхардлыг цэвэрлэнэ
+  deduplicateStoragePassages();
+  setInterval(deduplicateStoragePassages, 1500);
+})();
+</script>
 </body>
 </html>
