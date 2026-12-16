@@ -6229,14 +6229,13 @@ async function checkAiTutorPractice() {
   }
 </style>
    <!-- ===================================================================== -->
-<!-- СУРАГЧИЙН AI ДАВТЛАГЫН АВТОМАТ БҮРТГЭЛ V3 (100% БАРЬЖ АВДАГ ХУВИЛБАР)  -->
+<!-- СУРАГЧИЙН AI ДАВТЛАГЫН БҮРТГЭЛ (ШУУД БҮРТГЭХ ЭЦСИЙН ХУВИЛБАР)         -->
 <!-- ===================================================================== -->
 <script>
-(function initAiTutorLogSystemV3() {
+(function setupFinalTutorLogs() {
   const LOG_KEY = 'bu_ai_tutor_logs_v1';
-  let lastSavedHash = '';
 
-  function getTutorLogs() {
+  window.getAiTutorLogs = function() {
     try {
       const raw = localStorage.getItem(LOG_KEY);
       const arr = raw ? JSON.parse(raw) : [];
@@ -6244,145 +6243,119 @@ async function checkAiTutorPractice() {
     } catch (e) {
       return [];
     }
-  }
+  };
 
-  function saveTutorLog(entry) {
-    // Нэг үйлдлийг 2 дахин давхардуулж хадгалахаас сэргийлнэ
-    const hash = entry.student + '::' + entry.status + '::' + (entry.answer || entry.feedback).slice(0, 40);
-    if (hash === lastSavedHash) return;
-    lastSavedHash = hash;
-
-    const logs = getTutorLogs();
-    logs.unshift(entry);
-    const trimmed = logs.slice(0, 200);
-    localStorage.setItem(LOG_KEY, JSON.stringify(trimmed));
-
+  window.recordAiTutorEvent = function(statusText, answerText, aiReplyText) {
     try {
+      const inp = document.getElementById('tutorStudentInput');
+      const studentName =
+        (inp && inp.value.trim()) ||
+        (window.currentTutorContext && window.currentTutorContext.studentName) ||
+        'Сурагч';
+
+      const focusSelect = document.getElementById('tutorFocusSelect');
+      const focusText =
+        focusSelect && focusSelect.selectedOptions && focusSelect.selectedOptions[0]
+          ? focusSelect.selectedOptions[0].textContent.trim()
+          : (window.currentTutorContext && window.currentTutorContext.weakestStepLabel) || 'Ерөнхий давтлага';
+
+      const now = new Date();
+      const dateStr =
+        now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0') + ' ' +
+        String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0');
+
+      const entry = {
+        id: 'tlog_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        ts: Date.now(),
+        date: dateStr,
+        student: studentName,
+        topic: focusText,
+        status: statusText,
+        answer: answerText || '(Дасгал авсан)',
+        feedback: String(aiReplyText || '').slice(0, 800)
+      };
+
+      const logs = window.getAiTutorLogs();
+      logs.unshift(entry);
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 200)));
+
       if (window.firebase && firebase.database) {
         firebase.database().ref('ai_tutor_logs/' + entry.id).set(entry);
       }
-    } catch (e) {}
+      renderTutorLogPanel();
+    } catch (err) {
+      console.error('Tutor log save error:', err);
+    }
+  };
 
-    renderTeacherTutorLogPanel();
-  }
-
-  function getCurrentStudentInfo() {
-    const inp = document.getElementById('tutorStudentInput');
-    const studentName =
-      (inp && inp.value.trim()) ||
-      (window.currentTutorContext && window.currentTutorContext.studentName) ||
-      'Сурагч';
-
-    const focusSelect = document.getElementById('tutorFocusSelect');
-    const focusText =
-      focusSelect && focusSelect.selectedOptions && focusSelect.selectedOptions[0]
-        ? focusSelect.selectedOptions[0].textContent.trim()
-        : (window.currentTutorContext && window.currentTutorContext.weakestStepLabel) || 'Ерөнхий давтлага';
-
-    const now = new Date();
-    const dateStr =
-      now.getFullYear() + '-' +
-      String(now.getMonth() + 1).padStart(2, '0') + '-' +
-      String(now.getDate()).padStart(2, '0') + ' ' +
-      String(now.getHours()).padStart(2, '0') + ':' +
-      String(now.getMinutes()).padStart(2, '0');
-
-    return { studentName, focusText, dateStr };
-  }
-
-  // 1. AI-ийн хариу гарч ирэхийг шууд ажиглаж бүртгэх (Товч болон текст өөрчлөлтөөр)
-  function attachTutorObservers() {
-    const lessonBox = document.getElementById('tutorLessonBox');
-    const fbBox = document.getElementById('tutorFeedbackBox');
-
-    // А. Сурагч "AI Багшаас давтлагын дасгал авах" дарж дасгал авсан үед бүртгэх
-    if (lessonBox && !lessonBox.__observed) {
-      lessonBox.__observed = true;
-      const obs1 = new MutationObserver(function() {
-        const txt = (lessonBox.innerText || lessonBox.textContent || '').trim();
-        if (
-          txt.length > 40 &&
-          txt.indexOf('⚠️') === -1 &&
-          txt.indexOf('боловсруулж байна') === -1
-        ) {
-          const info = getCurrentStudentInfo();
-          saveTutorLog({
-            id: 'tlog_les_' + Date.now(),
-            ts: Date.now(),
-            date: info.dateStr,
-            student: info.studentName,
-            topic: info.focusText,
-            status: '📖 Давтлагын дасгал авсан',
-            answer: '(Дасгал авч уншсан)',
-            feedback: txt.slice(0, 800)
-          });
+  // 1. Сурагчийн 2 товчийн функцийг шууд холбох
+  function wrapTutorFunctions() {
+    if (typeof window.generateAiTutorLesson === 'function' && !window.generateAiTutorLesson.__wrapped) {
+      const origGen = window.generateAiTutorLesson;
+      window.generateAiTutorLesson = async function() {
+        await origGen.apply(this, arguments);
+        const box = document.getElementById('tutorLessonBox');
+        const txt = box ? (box.innerText || box.textContent || '').trim() : '';
+        if (txt.length > 30 && txt.indexOf('⚠️') === -1 && txt.indexOf('боловсруулж байна') === -1) {
+          window.recordAiTutorEvent('📖 Дасгал авсан', '(Давтлагын тайлбар, дасгал авсан)', txt);
         }
-      });
-      obs1.observe(lessonBox, { childList: true, characterData: true, subtree: true });
+      };
+      window.generateAiTutorLesson.__wrapped = true;
     }
 
-    // Б. Сурагч хариултаа бичиж "AI Багшаар шалгуулах" дарсан үед бүртгэх
-    if (fbBox && !fbBox.__observed) {
-      fbBox.__observed = true;
-      const obs2 = new MutationObserver(function() {
-        const txt = (fbBox.innerText || fbBox.textContent || '').trim();
-        if (
-          txt.length > 30 &&
-          txt.indexOf('⚠️') === -1 &&
-          txt.indexOf('шалгаж байна') === -1
-        ) {
-          const ansEl = document.getElementById('tutorPracticeAnswer');
-          const answerText = ansEl ? ansEl.value.trim() : '(Хариулт бичсэн)';
-          const info = getCurrentStudentInfo();
-          saveTutorLog({
-            id: 'tlog_chk_' + Date.now(),
-            ts: Date.now(),
-            date: info.dateStr,
-            student: info.studentName,
-            topic: info.focusText,
-            status: '✅ Дасгал бодож шалгуулсан',
-            answer: answerText,
-            feedback: txt.slice(0, 800)
-          });
+    if (typeof window.checkAiTutorPractice === 'function' && !window.checkAiTutorPractice.__wrapped) {
+      const origChk = window.checkAiTutorPractice;
+      window.checkAiTutorPractice = async function() {
+        const ansEl = document.getElementById('tutorPracticeAnswer');
+        const ansVal = ansEl ? ansEl.value.trim() : '';
+        await origChk.apply(this, arguments);
+        const fb = document.getElementById('tutorFeedbackBox');
+        const txt = fb ? (fb.innerText || fb.textContent || '').trim() : '';
+        if (txt.length > 20 && txt.indexOf('⚠️') === -1 && txt.indexOf('шалгаж байна') === -1) {
+          window.recordAiTutorEvent('✅ Дасгал шалгуулсан', ansVal, txt);
         }
-      });
-      obs2.observe(fbBox, { childList: true, characterData: true, subtree: true });
+      };
+      window.checkAiTutorPractice.__wrapped = true;
     }
   }
 
-  // Firebase-ээс бусад төхөөрөмжийн бүртгэлийг татах
-  function syncLogsFromFirebase() {
+  // 2. Firebase-ээс бусад төхөөрөмжийн бүртгэлийг татах
+  function syncFirebaseLogs() {
     try {
-      if (window.firebase && firebase.database && !window.__tutorFirebaseSynced) {
-        window.__tutorFirebaseSynced = true;
+      if (window.firebase && firebase.database && !window.__fbTutorSyncDone) {
+        window.__fbTutorSyncDone = true;
         firebase.database().ref('ai_tutor_logs').limitToLast(150).on('value', function(snap) {
           const val = snap.val();
           if (!val) return;
-          const remoteList = Object.values(val);
-          const localList = getTutorLogs();
           const map = new Map();
-          localList.forEach(item => { if (item && item.id) map.set(item.id, item); });
-          remoteList.forEach(item => { if (item && item.id) map.set(item.id, item); });
+          window.getAiTutorLogs().forEach(x => { if (x && x.id) map.set(x.id, x); });
+          Object.values(val).forEach(x => { if (x && x.id) map.set(x.id, x); });
           const merged = Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
           localStorage.setItem(LOG_KEY, JSON.stringify(merged.slice(0, 200)));
-          renderTeacherTutorLogPanel();
+          renderTutorLogPanel();
         });
       }
     } catch (e) {}
   }
 
-  // 2. Багшийн самбар дээрх хүснэгтийг зурах
-  function renderTeacherTutorLogPanel() {
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+  }
+
+  // 3. Багшийн самбар дээр хүснэгт зурах
+  function renderTutorLogPanel() {
     const anchorHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el => {
       if (el.closest('#studentTutorModal') || el.closest('#teacherTutorLogsSection')) return false;
       const t = (el.textContent || '').trim();
       return t.startsWith('Сурагчдын дүн ба задгай хариултын хүснэгт') && el.offsetParent !== null;
     });
 
-    const existingPanel = document.getElementById('teacherTutorLogsSection');
-
+    const existing = document.getElementById('teacherTutorLogsSection');
     if (!anchorHeading) {
-      if (existingPanel) existingPanel.style.display = 'none';
+      if (existing) existing.style.display = 'none';
       return;
     }
 
@@ -6395,21 +6368,20 @@ async function checkAiTutorPractice() {
     }
     if (!targetCard || targetCard === document.body) targetCard = anchorHeading.parentElement;
 
-    let panel = existingPanel;
+    let panel = existing;
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'teacherTutorLogsSection';
       panel.className = 'my-6 bg-white rounded-3xl border border-emerald-200 shadow-sm p-5';
       targetCard.parentElement.insertBefore(panel, targetCard);
     }
-
     panel.style.display = 'block';
 
-    const logs = getTutorLogs();
+    const logs = window.getAiTutorLogs();
     const searchInput = document.getElementById('tutorLogSearchInput');
-    const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-    const filtered = query
-      ? logs.filter(l => (l.student || '').toLowerCase().includes(query) || (l.topic || '').toLowerCase().includes(query))
+    const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    const filtered = q
+      ? logs.filter(l => (l.student || '').toLowerCase().includes(q) || (l.topic || '').toLowerCase().includes(q))
       : logs;
 
     const rowsHtml = filtered.length === 0
@@ -6418,12 +6390,12 @@ async function checkAiTutorPractice() {
           <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition">
             <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(l.date)}</td>
             <td class="py-2.5 px-3 font-bold text-slate-800 text-sm">${escapeHtml(l.student)}</td>
-            <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">${escapeHtml(l.status || '✅ Давтлага авсан')}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">${escapeHtml(l.status || '📖 Дасгал авсан')}</td>
             <td class="py-2.5 px-3 text-xs text-emerald-700 font-semibold">${escapeHtml(l.topic)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-700 max-w-xs truncate" title="${escapeHtml(l.answer)}">${escapeHtml(l.answer)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-600 max-w-sm">
               <details class="cursor-pointer">
-                <summary class="text-sky-700 font-semibold hover:underline">AI тайлбар / үнэлгээ</summary>
+                <summary class="text-sky-700 font-semibold hover:underline">AI хариу харах</summary>
                 <div class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 whitespace-pre-line text-xs text-slate-700">${escapeHtml(l.feedback)}</div>
               </details>
             </td>
@@ -6431,9 +6403,9 @@ async function checkAiTutorPractice() {
         `).join('');
 
     const tbody = document.getElementById('tutorLogTableBody');
-    const countBadge = document.getElementById('tutorLogCountBadge');
-    if (tbody && countBadge) {
-      countBadge.textContent = logs.length + ' бүртгэл';
+    const badge = document.getElementById('tutorLogCountBadge');
+    if (tbody && badge) {
+      badge.textContent = logs.length + ' бүртгэл';
       tbody.innerHTML = rowsHtml;
       return;
     }
@@ -6476,33 +6448,23 @@ async function checkAiTutorPractice() {
       </div>
     `;
 
-    document.getElementById('tutorLogSearchInput').addEventListener('input', renderTeacherTutorLogPanel);
+    document.getElementById('tutorLogSearchInput').addEventListener('input', renderTutorLogPanel);
     document.getElementById('btnClearTutorLogs').addEventListener('click', function() {
       if (confirm('AI давтлагын бүх бүртгэлийг устгах уу?')) {
         localStorage.removeItem(LOG_KEY);
-        try {
-          if (window.firebase && firebase.database) firebase.database().ref('ai_tutor_logs').remove();
-        } catch (e) {}
-        renderTeacherTutorLogPanel();
+        if (window.firebase && firebase.database) firebase.database().ref('ai_tutor_logs').remove();
+        renderTutorLogPanel();
       }
     });
   }
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
-  }
-
-  attachTutorObservers();
-  syncLogsFromFirebase();
-  renderTeacherTutorLogPanel();
+  wrapTutorFunctions();
+  syncFirebaseLogs();
+  renderTutorLogPanel();
   setInterval(function() {
-    attachTutorObservers();
-    syncLogsFromFirebase();
-    renderTeacherTutorLogPanel();
+    wrapTutorFunctions();
+    syncFirebaseLogs();
+    renderTutorLogPanel();
   }, 500);
 })();
 </script>
