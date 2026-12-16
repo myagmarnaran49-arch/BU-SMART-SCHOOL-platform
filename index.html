@@ -6228,12 +6228,13 @@ async function checkAiTutorPractice() {
     opacity: 1 !important;
   }
 </style>
-    <!-- ===================================================================== -->
-<!-- СУРАГЧИЙН AI ДАВТЛАГЫН БҮРТГЭЛ (БАГШИЙН САМБАР ДЭЭР ШУУД ХАРАГДАХ)     -->
+   <!-- ===================================================================== -->
+<!-- СУРАГЧИЙН AI ДАВТЛАГЫН АВТОМАТ БҮРТГЭЛ V3 (100% БАРЬЖ АВДАГ ХУВИЛБАР)  -->
 <!-- ===================================================================== -->
 <script>
-(function initAiTutorLogSystemV2() {
+(function initAiTutorLogSystemV3() {
   const LOG_KEY = 'bu_ai_tutor_logs_v1';
+  let lastSavedHash = '';
 
   function getTutorLogs() {
     try {
@@ -6246,12 +6247,16 @@ async function checkAiTutorPractice() {
   }
 
   function saveTutorLog(entry) {
+    // Нэг үйлдлийг 2 дахин давхардуулж хадгалахаас сэргийлнэ
+    const hash = entry.student + '::' + entry.status + '::' + (entry.answer || entry.feedback).slice(0, 40);
+    if (hash === lastSavedHash) return;
+    lastSavedHash = hash;
+
     const logs = getTutorLogs();
     logs.unshift(entry);
     const trimmed = logs.slice(0, 200);
     localStorage.setItem(LOG_KEY, JSON.stringify(trimmed));
 
-    // Хэрэв Firebase холбогдсон бол үүлэн сан руу давхар хадгална
     try {
       if (window.firebase && firebase.database) {
         firebase.database().ref('ai_tutor_logs/' + entry.id).set(entry);
@@ -6261,7 +6266,91 @@ async function checkAiTutorPractice() {
     renderTeacherTutorLogPanel();
   }
 
-  // Firebase-ээс бусад төхөөрөмж дээр хийсэн давтлагын бүртгэлийг татах
+  function getCurrentStudentInfo() {
+    const inp = document.getElementById('tutorStudentInput');
+    const studentName =
+      (inp && inp.value.trim()) ||
+      (window.currentTutorContext && window.currentTutorContext.studentName) ||
+      'Сурагч';
+
+    const focusSelect = document.getElementById('tutorFocusSelect');
+    const focusText =
+      focusSelect && focusSelect.selectedOptions && focusSelect.selectedOptions[0]
+        ? focusSelect.selectedOptions[0].textContent.trim()
+        : (window.currentTutorContext && window.currentTutorContext.weakestStepLabel) || 'Ерөнхий давтлага';
+
+    const now = new Date();
+    const dateStr =
+      now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0') + ' ' +
+      String(now.getHours()).padStart(2, '0') + ':' +
+      String(now.getMinutes()).padStart(2, '0');
+
+    return { studentName, focusText, dateStr };
+  }
+
+  // 1. AI-ийн хариу гарч ирэхийг шууд ажиглаж бүртгэх (Товч болон текст өөрчлөлтөөр)
+  function attachTutorObservers() {
+    const lessonBox = document.getElementById('tutorLessonBox');
+    const fbBox = document.getElementById('tutorFeedbackBox');
+
+    // А. Сурагч "AI Багшаас давтлагын дасгал авах" дарж дасгал авсан үед бүртгэх
+    if (lessonBox && !lessonBox.__observed) {
+      lessonBox.__observed = true;
+      const obs1 = new MutationObserver(function() {
+        const txt = (lessonBox.innerText || lessonBox.textContent || '').trim();
+        if (
+          txt.length > 40 &&
+          txt.indexOf('⚠️') === -1 &&
+          txt.indexOf('боловсруулж байна') === -1
+        ) {
+          const info = getCurrentStudentInfo();
+          saveTutorLog({
+            id: 'tlog_les_' + Date.now(),
+            ts: Date.now(),
+            date: info.dateStr,
+            student: info.studentName,
+            topic: info.focusText,
+            status: '📖 Давтлагын дасгал авсан',
+            answer: '(Дасгал авч уншсан)',
+            feedback: txt.slice(0, 800)
+          });
+        }
+      });
+      obs1.observe(lessonBox, { childList: true, characterData: true, subtree: true });
+    }
+
+    // Б. Сурагч хариултаа бичиж "AI Багшаар шалгуулах" дарсан үед бүртгэх
+    if (fbBox && !fbBox.__observed) {
+      fbBox.__observed = true;
+      const obs2 = new MutationObserver(function() {
+        const txt = (fbBox.innerText || fbBox.textContent || '').trim();
+        if (
+          txt.length > 30 &&
+          txt.indexOf('⚠️') === -1 &&
+          txt.indexOf('шалгаж байна') === -1
+        ) {
+          const ansEl = document.getElementById('tutorPracticeAnswer');
+          const answerText = ansEl ? ansEl.value.trim() : '(Хариулт бичсэн)';
+          const info = getCurrentStudentInfo();
+          saveTutorLog({
+            id: 'tlog_chk_' + Date.now(),
+            ts: Date.now(),
+            date: info.dateStr,
+            student: info.studentName,
+            topic: info.focusText,
+            status: '✅ Дасгал бодож шалгуулсан',
+            answer: answerText,
+            feedback: txt.slice(0, 800)
+          });
+        }
+      });
+      obs2.observe(fbBox, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  // Firebase-ээс бусад төхөөрөмжийн бүртгэлийг татах
   function syncLogsFromFirebase() {
     try {
       if (window.firebase && firebase.database && !window.__tutorFirebaseSynced) {
@@ -6282,78 +6371,21 @@ async function checkAiTutorPractice() {
     } catch (e) {}
   }
 
-  // 1. Сурагч давтлагын дасгал авах эсвэл шалгуулах үед бүртгэх
-  function hookTutorActions() {
-    if (typeof window.checkAiTutorPractice === 'function' && !window.checkAiTutorPractice.__loggedV2) {
-      const origCheck = window.checkAiTutorPractice;
-      window.checkAiTutorPractice = async function() {
-        const ansEl = document.getElementById('tutorPracticeAnswer');
-        const answerText = ansEl ? ansEl.value.trim() : '';
-
-        await origCheck.apply(this, arguments);
-
-        const fbBox = document.getElementById('tutorFeedbackBox');
-        const feedbackText = fbBox ? (fbBox.innerText || fbBox.textContent || '').trim() : '';
-
-        if (
-          answerText &&
-          feedbackText &&
-          feedbackText.indexOf('⚠️') === -1 &&
-          feedbackText.indexOf('шалгаж байна') === -1
-        ) {
-          const inp = document.getElementById('tutorStudentInput');
-          const studentName =
-            (inp && inp.value.trim()) ||
-            (window.currentTutorContext && window.currentTutorContext.studentName) ||
-            'Сурагч';
-
-          const focusSelect = document.getElementById('tutorFocusSelect');
-          const focusText = focusSelect && focusSelect.selectedOptions && focusSelect.selectedOptions[0]
-            ? focusSelect.selectedOptions[0].textContent.trim()
-            : ((window.currentTutorContext && window.currentTutorContext.weakestStepLabel) || 'Ерөнхий давтлага');
-
-          const now = new Date();
-          const dateStr =
-            now.getFullYear() + '-' +
-            String(now.getMonth() + 1).padStart(2, '0') + '-' +
-            String(now.getDate()).padStart(2, '0') + ' ' +
-            String(now.getHours()).padStart(2, '0') + ':' +
-            String(now.getMinutes()).padStart(2, '0');
-
-          saveTutorLog({
-            id: 'tlog_' + Date.now(),
-            ts: Date.now(),
-            date: dateStr,
-            student: studentName,
-            topic: focusText,
-            answer: answerText,
-            feedback: feedbackText.slice(0, 800)
-          });
-        }
-      };
-      window.checkAiTutorPractice.__loggedV2 = true;
-    }
-  }
-
-  // 2. Багшийн самбар дээрх "Сурагчдын дүн ба задгай хариултын хүснэгт"-ийн яг дээр байрлуулах
+  // 2. Багшийн самбар дээрх хүснэгтийг зурах
   function renderTeacherTutorLogPanel() {
-    // Хуудас дээр "Сурагчдын дүн ба задгай хариултын хүснэгт" эсвэл "Багшийн анализ ба тайлан" харагдаж байгаа эсэхийг шалгана
     const anchorHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el => {
       if (el.closest('#studentTutorModal') || el.closest('#teacherTutorLogsSection')) return false;
       const t = (el.textContent || '').trim();
-      return (t === 'Сурагчдын дүн ба задгай хариултын хүснэгт' || t.startsWith('Сурагчдын дүн ба задгай хариултын хүснэгт')) &&
-             el.offsetParent !== null;
+      return t.startsWith('Сурагчдын дүн ба задгай хариултын хүснэгт') && el.offsetParent !== null;
     });
 
     const existingPanel = document.getElementById('teacherTutorLogsSection');
 
-    // Багшийн хүснэгт дэлгэц дээр ил харагдаагүй (сурагчийн горимд байгаа) бол нууна
     if (!anchorHeading) {
       if (existingPanel) existingPanel.style.display = 'none';
       return;
     }
 
-    // Тэр гарчгийг агуулсан гаднах цагаан картыг олно
     let targetCard = anchorHeading.parentElement;
     while (targetCard && targetCard !== document.body) {
       if (targetCard.classList && (targetCard.classList.contains('bg-white') || targetCard.classList.contains('rounded-3xl') || targetCard.classList.contains('rounded-2xl'))) {
@@ -6361,9 +6393,7 @@ async function checkAiTutorPractice() {
       }
       targetCard = targetCard.parentElement;
     }
-    if (!targetCard || targetCard === document.body) {
-      targetCard = anchorHeading.parentElement;
-    }
+    if (!targetCard || targetCard === document.body) targetCard = anchorHeading.parentElement;
 
     let panel = existingPanel;
     if (!panel) {
@@ -6383,16 +6413,17 @@ async function checkAiTutorPractice() {
       : logs;
 
     const rowsHtml = filtered.length === 0
-      ? `<tr><td colspan="5" class="py-5 text-center text-slate-400 text-sm">Одоогоор сурагч AI Багшаас давтлага авч шалгуулсан бүртгэл алга байна.</td></tr>`
+      ? `<tr><td colspan="6" class="py-5 text-center text-slate-400 text-sm">Одоогоор сурагч AI Багшаас давтлага авсан бүртгэл алга байна.</td></tr>`
       : filtered.map(l => `
           <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition">
             <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(l.date)}</td>
             <td class="py-2.5 px-3 font-bold text-slate-800 text-sm">${escapeHtml(l.student)}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">${escapeHtml(l.status || '✅ Давтлага авсан')}</td>
             <td class="py-2.5 px-3 text-xs text-emerald-700 font-semibold">${escapeHtml(l.topic)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-700 max-w-xs truncate" title="${escapeHtml(l.answer)}">${escapeHtml(l.answer)}</td>
             <td class="py-2.5 px-3 text-xs text-slate-600 max-w-sm">
               <details class="cursor-pointer">
-                <summary class="text-sky-700 font-semibold hover:underline">AI үнэлгээ харах</summary>
+                <summary class="text-sky-700 font-semibold hover:underline">AI тайлбар / үнэлгээ</summary>
                 <div class="mt-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 whitespace-pre-line text-xs text-slate-700">${escapeHtml(l.feedback)}</div>
               </details>
             </td>
@@ -6402,7 +6433,7 @@ async function checkAiTutorPractice() {
     const tbody = document.getElementById('tutorLogTableBody');
     const countBadge = document.getElementById('tutorLogCountBadge');
     if (tbody && countBadge) {
-      countBadge.textContent = logs.length + ' давтлага';
+      countBadge.textContent = logs.length + ' бүртгэл';
       tbody.innerHTML = rowsHtml;
       return;
     }
@@ -6414,7 +6445,7 @@ async function checkAiTutorPractice() {
           <div>
             <div class="flex items-center gap-2">
               <h3 class="font-extrabold text-slate-900 text-base">AI Багшийн давтлагын бүртгэл</h3>
-              <span id="tutorLogCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${logs.length} давтлага</span>
+              <span id="tutorLogCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${logs.length} бүртгэл</span>
             </div>
             <p class="text-xs text-slate-500">Сурагчдын бие даан авсан AI давтлага, бичсэн хариулт болон AI багшийн үнэлгээ</p>
           </div>
@@ -6434,9 +6465,10 @@ async function checkAiTutorPractice() {
             <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/70">
               <th class="py-2 px-3">Огноо, цаг</th>
               <th class="py-2 px-3">Сурагч</th>
+              <th class="py-2 px-3">Төлөв</th>
               <th class="py-2 px-3">Давтлагын чиглэл</th>
               <th class="py-2 px-3">Сурагчийн хариулт</th>
-              <th class="py-2 px-3">AI Багшийн үнэлгээ</th>
+              <th class="py-2 px-3">AI Багшийн хариу</th>
             </tr>
           </thead>
           <tbody id="tutorLogTableBody">${rowsHtml}</tbody>
@@ -6464,15 +6496,16 @@ async function checkAiTutorPractice() {
       .replace(/"/g, '"');
   }
 
-  hookTutorActions();
+  attachTutorObservers();
   syncLogsFromFirebase();
   renderTeacherTutorLogPanel();
   setInterval(function() {
-    hookTutorActions();
+    attachTutorObservers();
     syncLogsFromFirebase();
     renderTeacherTutorLogPanel();
-  }, 600);
+  }, 500);
 })();
+</script>
 </script>
 </body>
 </html>
