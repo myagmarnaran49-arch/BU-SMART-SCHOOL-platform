@@ -6195,56 +6195,55 @@ async function checkAiTutorPractice() {
   setTimeout(rescue, 300);
 })();
 </script>
-    <!-- ===================================================================== -->
-<!-- АНГИЙН УРАМШУУЛЛЫН САМБАРЫГ БУЦААЖ БАЙРАНД НЬ (ДООШ) АВААЧИХ          -->
+   <!-- ===================================================================== -->
+<!-- АНГИЙН УРАМШУУЛЛЫН САМБАРЫГ БУЦААЖ ЯГ БАЙРАНД НЬ АВААЧИХ              -->
 <!-- ===================================================================== -->
 <script>
-(function restoreLeaderboardPosition() {
-  function fixPosition() {
-    // 1. "Ангийн Урамшууллын Самбар" блокийг олно
-    const leaderboardHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(
-      el => !el.closest('#studentTutorModal') && (el.textContent || '').includes('Ангийн Урамшууллын Самбар') && el.children.length <= 3
-    );
+(function forceLeaderboardBelowTeacher() {
+  function findOuterCardByText(searchText) {
+    const all = Array.from(document.querySelectorAll('div, section'));
+    // Тухайн текстийг агуулсан, гэхдээ нөгөө самбарыг агуулаагүй хамгийн том картыг олно
+    const otherText = searchText === 'Ангийн Урамшууллын Самбар'
+      ? 'Багшийн удирдлагын самбар'
+      : 'Ангийн Урамшууллын Самбар';
 
-    // 2. "Багшийн удирдлагын самбар" блокийг олно
-    const teacherHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(
-      el => !el.closest('#studentTutorModal') && (el.textContent || '').includes('Багшийн удирдлагын самбар') && el.children.length <= 2
-    );
+    const matches = all.filter(el => {
+      if (el.closest('#studentTutorModal')) return false;
+      const txt = el.textContent || '';
+      return txt.includes(searchText) && !txt.includes(otherText) && el.offsetHeight > 100;
+    });
 
-    if (!leaderboardHeading || !teacherHeading) return;
+    // Хамгийн гадна талын (өндөр/өргөн нь том) картыг буцаана
+    matches.sort((a, b) => (b.offsetWidth * b.offsetHeight) - (a.offsetWidth * a.offsetHeight));
+    return matches[0] || null;
+  }
 
-    // Тэдгээрийн үндсэн гаднах карт/хайрцгийг олно
-    let lbCard = leaderboardHeading.parentElement;
-    while (lbCard && lbCard.parentElement && !(lbCard.parentElement.textContent || '').includes('Багшийн удирдлагын самбар')) {
-      lbCard = lbCard.parentElement;
-    }
+  function fixOrder() {
+    const lbCard = findOuterCardByText('Ангийн Урамшууллын Самбар');
+    const teacherCard = findOuterCardByText('Багшийн удирдлагын самбар');
 
-    let teacherCard = teacherHeading.parentElement;
-    while (teacherCard && teacherCard.parentElement && teacherCard.parentElement !== lbCard.parentElement) {
-      teacherCard = teacherCard.parentElement;
-    }
+    if (!lbCard || !teacherCard) return;
 
-    // Хэрэв нэг эцэг элемент дотор байгаа бөгөөд Урамшууллын самбар нь Багшийн самбарын ДЭЭР байвал:
-    if (lbCard && teacherCard && lbCard.parentElement === teacherCard.parentElement) {
-      const parent = lbCard.parentElement;
-      const children = Array.from(parent.children);
-      const lbIndex = children.indexOf(lbCard);
-      const teacherIndex = children.indexOf(teacherCard);
+    // Дэлгэц дээрх бодит Y координат (аль нь дээр байгааг)-ыг шалгана
+    const lbRect = lbCard.getBoundingClientRect();
+    const teacherRect = teacherCard.getBoundingClientRect();
 
-      if (lbIndex !== -1 && teacherIndex !== -1 && lbIndex < teacherIndex) {
-        // Багшийн удирдлагын самбарын дараа (доор нь) буцааж байрлуулна
+    // Хэрэв Урамшууллын самбар нь Багшийн удирдлагын самбарын ДЭЭР байвал:
+    if (lbRect.top < teacherRect.top && lbRect.height > 0 && teacherRect.height > 0) {
+      // 1. Хэрэв багшийн хэсэг рүү санамсаргүй орсон бол Багшийн самбарын яг доор шилжүүлнэ
+      if (teacherCard.parentElement) {
         if (teacherCard.nextSibling) {
-          parent.insertBefore(lbCard, teacherCard.nextSibling);
+          teacherCard.parentElement.insertBefore(lbCard, teacherCard.nextSibling);
         } else {
-          parent.appendChild(lbCard);
+          teacherCard.parentElement.appendChild(lbCard);
         }
       }
     }
   }
 
-  fixPosition();
-  window.addEventListener('load', fixPosition);
-  setInterval(fixPosition, 600);
+  fixOrder();
+  window.addEventListener('load', fixOrder);
+  setInterval(fixOrder, 500);
 })();
 </script>
 </body>
