@@ -3882,6 +3882,17 @@ async function runMonthlyClassAnalysis() {
     document.getElementById('statAvgPct').textContent = Math.round(gradeFiltered.reduce(function(s, r) { return s + Number(r.percent || 0); }, 0) / gradeFiltered.length) + '%';
     document.getElementById('statAvgWpm').textContent = Math.round(gradeFiltered.reduce(function(s, r) { return s + Number(r.wpm || 0); }, 0) / gradeFiltered.length) + ' үг/мин';
 
+ // 1. Сонгосон ангийн гарчигаас тоог нь салгаж авах (жишээ нь "9-р анги" -> "9")
+    const targetGradeNum = (String(gradeTitle).match(/\d+/) || [])[0];
+
+    // 2. Зөвхөн тухайн ангийн сурагчдыг (жишээ нь 9а, 9б, 9в) үлдээж шүүх
+    if (targetGradeNum) {
+      list = list.filter(function(s) {
+        const sText = String(s.name || s.className || '');
+        return new RegExp('(^|\\D)' + targetGradeNum + '(\\D|$)').test(sText);
+      });
+    }
+
     renderAnalysisChart({
       type: 'bar',
       title: '👥 ' + gradeTitle + ': Сурагчдын гүйцэтгэлийн харьцуулалт',
@@ -3891,8 +3902,6 @@ async function runMonthlyClassAnalysis() {
         { label: 'Дундаж хурд (үг/мин)', data: list.map(function(s) { return s.avgWpm; }), type: 'line', borderColor: '#6366f1', yAxisID: 'y1' }
       ]
     });
-    promptText = gradeTitle + '-ийн сурагчдын гүйцэтгэлд дүгнэлт, 3 зөвлөмж бич: ' + JSON.stringify(list);
-  }
 
   const apiKey = localStorage.getItem('bu_gemini_api_key') || '';
   if (!apiKey) return;
