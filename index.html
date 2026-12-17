@@ -3416,7 +3416,7 @@ function doGet(e) {
     const cleanGradeFilter = String(gradeFilter || '').toLowerCase() === 'all'
       ? 'all'
       : ((String(gradeFilter || '').match(/\d+/) || [])[0] || '');
-
+    console.log('ШҮҮЛТҮҮР:', { gradeFilter, cleanGradeFilter, count: allRecs.length, sample: allRecs.slice(0, 3).map(r => r.className) });
     let gradeFiltered = allRecs.filter(r => {
       if (cleanGradeFilter === 'all' || !cleanGradeFilter) return true;
       const m = String(r.className || r.student || '').match(/\d+/);
