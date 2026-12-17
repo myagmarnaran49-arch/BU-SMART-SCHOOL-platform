@@ -6279,18 +6279,7 @@ async function checkAiTutorPractice() {
         feedback: String(aiReplyText || '').slice(0, 800)
       };
 
-      const logs = window.getAiTutorLogs();
-      logs.unshift(entry);
-      localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 200)));
-
-      if (window.firebase && firebase.database) {
-        firebase.database().ref('ai_tutor_logs/' + entry.id).set(entry);
-      }
-      renderTutorLogPanel();
-    } catch (err) {
-      console.error('Tutor log save error:', err);
-    }
-  };
+      const logs = window.getAiTutorLogs()
 
   // 1. Сурагчийн 2 товчийн функцийг шууд холбох
   function wrapTutorFunctions() {
