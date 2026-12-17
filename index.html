@@ -4559,10 +4559,11 @@ function populateScTaskDropdown() {
   allOpt.textContent = '📚 Бүх дасгалыг харьцуулах (' + taskCounts.size + ')';
   taskSelect.appendChild(allOpt);
 
-  Array.from(taskCounts.entries()).forEach(function(entry, idx) {
+  Array.from(taskCounts.entries()).forEach(function(entry) {
     const opt = document.createElement('option');
-    opt.value = entry[0];
-    opt.textContent = (idx + 1) + '. ' + entry[0] + ' (' + entry[1] + ' сурагч)';
+    const cleanName = String(entry[0] || '').replace(/^\s*\d+[\.\)]\s*/, '').trim();
+    opt.value = entry[0]; // Шүүлт хийхэд яг эхийн жинхэнэ нэрээрээ шүүгдэнэ
+    opt.textContent = cleanName + ' (' + entry[1] + ' сурагч)';
     taskSelect.appendChild(opt);
   });
 
