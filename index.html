@@ -3412,10 +3412,15 @@ function doGet(e) {
       return;
     }
 
+    // gradeFilter-ээс зөвхөн тоог нь цэвэрлэж авах (жишээ нь "9-р анги" эсвэл 9 -> "9")
+    const cleanGradeFilter = String(gradeFilter || '').toLowerCase() === 'all'
+      ? 'all'
+      : ((String(gradeFilter || '').match(/\d+/) || [])[0] || '');
+
     let gradeFiltered = allRecs.filter(r => {
-      if (gradeFilter === 'all') return true;
-      const m = String(r.className || '').match(/\d+/);
-      return m && m[0] === gradeFilter;
+      if (cleanGradeFilter === 'all' || !cleanGradeFilter) return true;
+      const m = String(r.className || r.student || '').match(/\d+/);
+      return m && m[0] === cleanGradeFilter;
     });
 
     let periodLabel = selectedMonth || 'Нийт хугацаа';
@@ -3433,7 +3438,9 @@ function doGet(e) {
       return;
     }
 
-    const gradeTitle = gradeFilter === 'all' ? 'Бүх анги' : `${gradeFilter}-р анги`;
+   const gradeTitle = cleanGradeFilter === 'all' || !cleanGradeFilter
+      ? 'Бүх анги'
+      : `${cleanGradeFilter}-р анги`;
     let promptText = '';
 
     // =========================================================================
