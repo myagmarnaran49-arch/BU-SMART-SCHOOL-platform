@@ -6229,8 +6229,8 @@ async function checkAiTutorPractice() {
     opacity: 1 !important;
   }
 </style>
-   <!-- ===================================================================== -->
-<!-- СУРАГЧИЙН AI ДАВТЛАГЫН БҮРТГЭЛ (ШУУД БҮРТГЭХ ЭЦСИЙН ХУВИЛБАР)         -->
+  <!-- ===================================================================== -->
+<!-- СУРАГЧИЙН AI ДАВТЛАГЫН БҮРТГЭЛ (БҮРЭН БЭЛЭН, АЛДААГҮЙ ХУВИЛБАР)        -->
 <!-- ===================================================================== -->
 <script>
 (function setupFinalTutorLogs() {
@@ -6260,18 +6260,9 @@ async function checkAiTutorPractice() {
           ? focusSelect.selectedOptions[0].textContent.trim()
           : (window.currentTutorContext && window.currentTutorContext.weakestStepLabel) || 'Ерөнхий давтлага';
 
-      const now = new Date();
-      const dateStr =
-        now.getFullYear() + '-' +
-        String(now.getMonth() + 1).padStart(2, '0') + '-' +
-        String(now.getDate()).padStart(2, '0') + ' ' +
-        String(now.getHours()).padStart(2, '0') + ':' +
-        String(now.getMinutes()).padStart(2, '0');
-
       const entry = {
         id: 'tlog_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         ts: Date.now(),
-        date: dateStr,
         student: studentName,
         topic: focusText,
         status: statusText,
@@ -6279,9 +6270,19 @@ async function checkAiTutorPractice() {
         feedback: String(aiReplyText || '').slice(0, 800)
       };
 
-      const logs = window.getAiTutorLogs()
+      const logs = window.getAiTutorLogs();
+      logs.unshift(entry);
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 200)));
 
-  // 1. Сурагчийн 2 товчийн функцийг шууд холбох
+      if (window.firebase && firebase.database) {
+        firebase.database().ref('ai_tutor_logs/' + entry.id).set(entry);
+      }
+      renderTutorLogPanel();
+    } catch (err) {
+      console.error('Tutor log save error:', err);
+    }
+  };
+
   function wrapTutorFunctions() {
     if (typeof window.generateAiTutorLesson === 'function' && !window.generateAiTutorLesson.__wrapped) {
       const origGen = window.generateAiTutorLesson;
@@ -6312,7 +6313,6 @@ async function checkAiTutorPractice() {
     }
   }
 
-  // 2. Firebase-ээс бусад төхөөрөмжийн бүртгэлийг татах
   function syncFirebaseLogs() {
     try {
       if (window.firebase && firebase.database && !window.__fbTutorSyncDone) {
@@ -6335,7 +6335,6 @@ async function checkAiTutorPractice() {
     return String(s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
   }
 
-  // 3. Багшийн самбар дээр хүснэгт зурах
   function renderTutorLogPanel() {
     const anchorHeading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el => {
       if (el.closest('#studentTutorModal') || el.closest('#teacherTutorLogsSection')) return false;
@@ -6370,11 +6369,17 @@ async function checkAiTutorPractice() {
     const logs = window.getAiTutorLogs();
     const searchInput = document.getElementById('tutorLogSearchInput');
     const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-    const filtered = q
+    const showAll = panel.dataset.showAll === '1';
+
+    let filtered = q
       ? logs.filter(l => (l.student || '').toLowerCase().includes(q) || (l.topic || '').toLowerCase().includes(q))
       : logs;
 
-   const rowsHtml = filtered.length === 0
+    if (!q && !showAll && filtered.length > 1) {
+      filtered = filtered.slice(0, 1);
+    }
+
+    const rowsHtml = filtered.length === 0
       ? `<tr><td colspan="5" class="py-5 text-center text-slate-400 text-sm">Одоогоор сурагч AI Багшаас давтлага авсан бүртгэл алга байна.</td></tr>`
       : filtered.map(l => `
           <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition">
@@ -6390,19 +6395,25 @@ async function checkAiTutorPractice() {
             </td>
           </tr>
         `).join('');
+
     const tbody = document.getElementById('tutorLogTableBody');
     const badge = document.getElementById('tutorLogCountBadge');
-   if (tbody && badge) {
-  badge.textContent = logs.length + ' бүртгэл';
-  // Хэрэв багш аль нэг AI хариуг дэлгэж уншиж байгаа эсвэл өөрчлөлт гараагүй бол дахин зурахгүй!
-  var hasOpenDetails = tbody.querySelector('details[open]');
-  if (hasOpenDetails) return;
-  if (tbody.dataset.lastCount === String(filtered.length) && tbody.dataset.lastQuery === q) return;
-  tbody.dataset.lastCount = String(filtered.length);
-  tbody.dataset.lastQuery = q;
-  tbody.innerHTML = rowsHtml;
-  return;
-}
+    const toggleBtn = document.getElementById('btnToggleAllTutorLogs');
+    if (tbody && badge) {
+      badge.textContent = logs.length + ' бүртгэл';
+      if (toggleBtn) {
+        toggleBtn.style.display = (!q && logs.length > 1) ? 'inline-flex' : 'none';
+        toggleBtn.textContent = showAll ? '▲ Зөвхөн 1-ийг харах' : '▼ Бүгдийг харах (' + logs.length + ')';
+      }
+      const hasOpenDetails = tbody.querySelector('details[open]');
+      if (hasOpenDetails) return;
+      const stateKey = filtered.length + '|' + q + '|' + (showAll ? '1' : '0');
+      if (tbody.dataset.lastState === stateKey) return;
+      tbody.dataset.lastState = stateKey;
+      tbody.innerHTML = rowsHtml;
+      return;
+    }
+
     panel.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
@@ -6418,6 +6429,11 @@ async function checkAiTutorPractice() {
         <div class="flex items-center gap-2">
           <input id="tutorLogSearchInput" type="text" placeholder="Сурагчийн нэрээр хайх..."
             class="px-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-400" />
+          <button id="btnToggleAllTutorLogs" type="button"
+            style="display:${(!q && logs.length > 1) ? 'inline-flex' : 'none'}"
+            class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+            ▼ Бүгдийг харах (${logs.length})
+          </button>
           <button id="btnClearTutorLogs" type="button"
             class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50">
             🗑️ Цэвэрлэх
@@ -6441,6 +6457,10 @@ async function checkAiTutorPractice() {
     `;
 
     document.getElementById('tutorLogSearchInput').addEventListener('input', renderTutorLogPanel);
+    document.getElementById('btnToggleAllTutorLogs').addEventListener('click', function() {
+      panel.dataset.showAll = panel.dataset.showAll === '1' ? '0' : '1';
+      renderTutorLogPanel();
+    });
     document.getElementById('btnClearTutorLogs').addEventListener('click', function() {
       if (confirm('AI давтлагын бүх бүртгэлийг устгах уу?')) {
         localStorage.removeItem(LOG_KEY);
