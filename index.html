@@ -6404,12 +6404,17 @@ async function checkAiTutorPractice() {
 
     const tbody = document.getElementById('tutorLogTableBody');
     const badge = document.getElementById('tutorLogCountBadge');
-    if (tbody && badge) {
-      badge.textContent = logs.length + ' бүртгэл';
-      tbody.innerHTML = rowsHtml;
-      return;
-    }
-
+   if (tbody && badge) {
+  badge.textContent = logs.length + ' бүртгэл';
+  // Хэрэв багш аль нэг AI хариуг дэлгэж уншиж байгаа эсвэл өөрчлөлт гараагүй бол дахин зурахгүй!
+  var hasOpenDetails = tbody.querySelector('details[open]');
+  if (hasOpenDetails) return;
+  if (tbody.dataset.lastCount === String(filtered.length) && tbody.dataset.lastQuery === q) return;
+  tbody.dataset.lastCount = String(filtered.length);
+  tbody.dataset.lastQuery = q;
+  tbody.innerHTML = rowsHtml;
+  return;
+}
     panel.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
