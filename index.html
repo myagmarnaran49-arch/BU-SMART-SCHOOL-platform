@@ -5893,17 +5893,13 @@ async function checkAiTutorPractice() {
       var txt = box.textContent || '';
       if (!txt.trim() || txt.indexOf('Түр хүлээнэ үү') !== -1 || txt.indexOf('шалгаж байна') !== -1 || txt.indexOf('боловсруулж байна') !== -1) return;
       if (txt.indexOf('**') !== -1 || /^#{1,4}\s/m.test(txt) || /^\s*\*\s/m.test(txt)) {
-        box.classList.remove('whitespace-pre-line');
+       box.classList.remove('whitespace-pre-line');
         box.innerHTML = formatCleanText(txt);
       }
     });
   }, 400);
 })();
 </script>
-<!-- ===================================================================== -->
-<!-- БАГШИЙН ОРУУЛСАН ЭХҮҮД ХУВИЛАГДАХЫГ БҮРЭН ЗОГСООХ (DOM + STORAGE)      -->
-<!-- ===================================================================== -->
-<script>
 <!-- ===================================================================== -->
 <!-- ДАВХАРДСАН ЭХҮҮДИЙГ БҮРЭН ЦЭВЭРЛЭХ & ДАХИН ХУВИЛАГДАХЫГ ЗОГСООХ       -->
 <!-- ===================================================================== -->
@@ -6395,7 +6391,7 @@ async function checkAiTutorPractice() {
             </td>
           </tr>
         `).join('');
-
+  
     const tbody = document.getElementById('tutorLogTableBody');
     const badge = document.getElementById('tutorLogCountBadge');
     const toggleBtn = document.getElementById('btnToggleAllTutorLogs');
