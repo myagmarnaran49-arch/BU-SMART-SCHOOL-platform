@@ -6385,11 +6385,10 @@ async function checkAiTutorPractice() {
       ? logs.filter(l => (l.student || '').toLowerCase().includes(q) || (l.topic || '').toLowerCase().includes(q))
       : logs;
 
-    const rowsHtml = filtered.length === 0
-      ? `<tr><td colspan="6" class="py-5 text-center text-slate-400 text-sm">Одоогоор сурагч AI Багшаас давтлага авсан бүртгэл алга байна.</td></tr>`
+   const rowsHtml = filtered.length === 0
+      ? `<tr><td colspan="5" class="py-5 text-center text-slate-400 text-sm">Одоогоор сурагч AI Багшаас давтлага авсан бүртгэл алга байна.</td></tr>`
       : filtered.map(l => `
           <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition">
-            <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(l.date)}</td>
             <td class="py-2.5 px-3 font-bold text-slate-800 text-sm">${escapeHtml(l.student)}</td>
             <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap">${escapeHtml(l.status || '📖 Дасгал авсан')}</td>
             <td class="py-2.5 px-3 text-xs text-emerald-700 font-semibold">${escapeHtml(l.topic)}</td>
@@ -6402,7 +6401,6 @@ async function checkAiTutorPractice() {
             </td>
           </tr>
         `).join('');
-
     const tbody = document.getElementById('tutorLogTableBody');
     const badge = document.getElementById('tutorLogCountBadge');
    if (tbody && badge) {
@@ -6441,7 +6439,6 @@ async function checkAiTutorPractice() {
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 bg-slate-50/70">
-              <th class="py-2 px-3">Огноо, цаг</th>
               <th class="py-2 px-3">Сурагч</th>
               <th class="py-2 px-3">Төлөв</th>
               <th class="py-2 px-3">Давтлагын чиглэл</th>
